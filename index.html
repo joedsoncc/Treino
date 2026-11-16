@@ -380,20 +380,20 @@ aplicaCfg();
 // ---------- Plano de treino ----------
 const PLAN = {
   push:{nome:"Push", foco:"Peito, ombro e tríceps", dia:1, ex:[
-    ["Supino reto com barra","4x6-8"],["Supino inclinado com halteres","3x8-10"],["Desenvolvimento com halteres","3x8-10"],
-    ["Elevação lateral","4x12-15"],["Crucifixo no peck deck","3x12"],["Tríceps na polia com corda","3x10-12"]]},
+    ["Supino inclinado com barra","4x8-10"],["Supino reto com halteres","3x10-12"],["Desenvolvimento Arnold","3x10-12"],
+    ["Elevação lateral na polia","4x10-12"],["Crossover na polia","3x12-15"],["Tríceps testa","3x8-10"]]},
   pull:{nome:"Pull", foco:"Costas e bíceps", dia:2, ex:[
-    ["Barra fixa (ou puxada alta)","4x6-10"],["Remada curvada com barra","4x8"],["Remada baixa sentado","3x10"],
-    ["Face pull","3x15"],["Rosca direta com barra","3x8-10"],["Rosca martelo","3x10-12"]]},
+    ["Barra fixa supinada (ou puxada supinada)","4x8-10"],["Remada cavalinho","4x8-10"],["Remada unilateral com halter","3x10-12"],
+    ["Crucifixo inverso no peck deck","3x12-15"],["Rosca Scott","3x10-12"],["Rosca martelo","3x12"]]},
   pernas:{nome:"Pernas", foco:"Quadríceps, posterior e panturrilha", dia:3, ex:[
-    ["Agachamento livre","4x6-8"],["Leg press 45°","3x10-12"],["Stiff com barra","3x8-10"],
-    ["Cadeira extensora","3x12-15"],["Mesa flexora","3x10-12"],["Panturrilha em pé","4x12-15"]]},
+    ["Agachamento livre","4x8-10"],["Agachamento hack","3x10-12"],["Stiff com halteres","3x10-12"],
+    ["Cadeira extensora","3x10-12"],["Mesa flexora","3x8-10"],["Panturrilha no leg press","4x10-12"]]},
   superior:{nome:"Superior", foco:"Força no tronco todo", dia:4, ex:[
-    ["Supino inclinado com barra","3x6-8"],["Remada cavalinho","3x8"],["Desenvolvimento militar","3x6-8"],
-    ["Puxada pegada neutra","3x10"],["Paralelas (mergulho)","3x8-12"],["Rosca alternada + tríceps francês","3x12"]]},
+    ["Supino reto com barra","4x6-8"],["Remada curvada com barra","3x6-8"],["Desenvolvimento com halteres","3x8-10"],
+    ["Puxada alta pegada aberta","3x10-12"],["Paralelas (mergulho)","3x6-10"],["Rosca direta + tríceps na corda","3x10-12"]]},
   inferior:{nome:"Inferior + core", foco:"Pernas, glúteo e abdômen", dia:5, ex:[
-    ["Levantamento terra","3x5"],["Agachamento búlgaro","3x8-10"],["Cadeira flexora","3x12"],
-    ["Elevação pélvica","3x10"],["Panturrilha sentado","4x15"],["Abdominal infra","3x12-15"]]},
+    ["Levantamento terra","3x6"],["Afundo com halteres","3x10"],["Cadeira flexora","3x10"],
+    ["Elevação pélvica","3x8-10"],["Panturrilha sentado","4x10-12"],["Abdominal na polia","3x10-12"]]},
   casa:{nome:"Barra em casa", foco:"Opcional no fim de semana ou se faltar à academia", dia:6, ex:[
     ["Barra fixa pronada","4xmáx"],["Barra fixa supinada","3xmáx"],["Barra australiana / negativa lenta","3x8"],
     ["Elevação de pernas na barra","3x10-15"]]},
@@ -414,6 +414,21 @@ const PLAN = {
     ["Agachamento pistol assistido","3x6-8"],["Agachamento búlgaro","3x10-12"],["Nordic curl negativo","3x5-8"],
     ["Ponte de glúteo unilateral","3x12-15"],["Panturrilha unilateral no degrau","4x15-20"],["Elevação de pernas na barra","3x10-15"],["Prancha","3x45"]]}
 };
+// Ciclo anterior (05/10 a 15/11/2026): dias antes de CICLO_INI mostram os exercícios daquela época
+const CICLO_INI="2026-11-16";
+const PLAN_ANT={
+  push:[["Supino reto com barra","4x6-8"],["Supino inclinado com halteres","3x8-10"],["Desenvolvimento com halteres","3x8-10"],
+    ["Elevação lateral","4x12-15"],["Crucifixo no peck deck","3x12"],["Tríceps na polia com corda","3x10-12"]],
+  pull:[["Barra fixa (ou puxada alta)","4x6-10"],["Remada curvada com barra","4x8"],["Remada baixa sentado","3x10"],
+    ["Face pull","3x15"],["Rosca direta com barra","3x8-10"],["Rosca martelo","3x10-12"]],
+  pernas:[["Agachamento livre","4x6-8"],["Leg press 45°","3x10-12"],["Stiff com barra","3x8-10"],
+    ["Cadeira extensora","3x12-15"],["Mesa flexora","3x10-12"],["Panturrilha em pé","4x12-15"]],
+  superior:[["Supino inclinado com barra","3x6-8"],["Remada cavalinho","3x8"],["Desenvolvimento militar","3x6-8"],
+    ["Puxada pegada neutra","3x10"],["Paralelas (mergulho)","3x8-12"],["Rosca alternada + tríceps francês","3x12"]],
+  inferior:[["Levantamento terra","3x5"],["Agachamento búlgaro","3x8-10"],["Cadeira flexora","3x12"],
+    ["Elevação pélvica","3x10"],["Panturrilha sentado","4x15"],["Abdominal infra","3x12-15"]]
+};
+function planoDe(sk,iso){const p=PLAN[sk];return p&&iso<CICLO_INI&&PLAN_ANT[sk]?{...p,ex:PLAN_ANT[sk]}:p}
 const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 function sessaoDoDia(iso){const d=new Date(iso+"T12:00:00").getDay();if(d===0||d===6){const f=faltou(iso);return f?"c-"+f.sk:"casa"}return Object.keys(PLAN).find(k=>PLAN[k].dia===d)||"casa"}
 // Primeiro treino da academia que ficou sem registro nesta semana (seg a sex, antes do dia informado)
@@ -423,7 +438,7 @@ function faltou(iso){const w=new Date(iso+"T12:00:00").getDay(),seg=addDias(iso,
   return null}
 function feitaNaSemana(k,seg,ate){for(let i=0;i<7;i++){const d=addDias(seg,i);if(d>ate)break;const x=S.days[d]?.treino?.sessao;if(x===k||x==="c-"+k)return true}return false}
 // Exercícios da academia feitos com o peso do corpo (sem equipamento)
-const CORPO=new Set(["Panturrilha em pé","Paralelas (mergulho)","Abdominal infra","Barra fixa (ou puxada alta)"]);
+const CORPO=new Set(["Panturrilha em pé","Paralelas (mergulho)","Abdominal infra","Barra fixa (ou puxada alta)","Barra fixa supinada (ou puxada supinada)"]);
 function rotuloSessao(k){const p=PLAN[k];return p.casa?"Casa":k==="casa"?"Sáb/Dom":DIAS[p.dia]}
 function nSets(r){return parseInt(r)||3}
 
@@ -440,6 +455,22 @@ const FOODS=[
 
 // ---------- Como executar ----------
 const HOW={
+"Supino reto com halteres":["Deite com escápulas juntas, halteres na linha do peito.","Desça até sentir alongar o peito, cotovelos a ~45°.","Suba juntando levemente os halteres no topo."],
+"Desenvolvimento Arnold":["Sentado, halteres à frente do rosto com palmas viradas para você.","Ao subir, gire as palmas para a frente até estender os braços.","Desça fazendo o giro ao contrário, devagar."],
+"Elevação lateral na polia":["Polia baixa, cabo passando pela frente do corpo, um braço por vez.","Suba o braço para o lado até a altura do ombro, cotovelo levemente dobrado.","Desça em 2 s, sem deixar o peso encostar."],
+"Crossover na polia":["Polias no alto, um passo à frente, tronco levemente inclinado.","Traga as mãos à frente do quadril num arco, contraia o peito 1 s.","Volte abrindo devagar até a linha dos ombros."],
+"Tríceps testa":["Deitado, barra W acima do peito, braços na vertical.","Dobre só os cotovelos, levando a barra até perto da testa.","Estenda sem abrir os cotovelos para os lados."],
+"Barra fixa supinada (ou puxada supinada)":["Pegada supinada (palmas para você) na largura dos ombros.","Puxe as escápulas para baixo e leve o peito em direção à barra.","Desça controlando até quase estender os braços. Sem conseguir 8? Use a puxada."],
+"Remada unilateral com halter":["Joelho e mão de um lado apoiados no banco, coluna reta.","Puxe o halter em direção ao quadril, cotovelo rente ao corpo.","Desça alongando as costas. Todas de um lado, depois troque."],
+"Crucifixo inverso no peck deck":["Sente de frente para o encosto, pegadas na altura dos ombros.","Abra os braços para trás juntando as escápulas, segure 1 s.","Volte devagar. Carga leve, foco no ombro de trás."],
+"Rosca Scott":["Axilas encostadas no topo do banco Scott.","Suba a barra sem tirar os braços do apoio.","Desça em 2 s até quase estender, sem travar o cotovelo."],
+"Agachamento hack":["Costas e ombros apoiados, pés no meio da plataforma.","Desça até a coxa ficar paralela à plataforma ou um pouco abaixo.","Suba empurrando com o pé inteiro, sem travar os joelhos."],
+"Stiff com halteres":["Halteres à frente das coxas, joelhos levemente dobrados e fixos.","Leve o quadril para trás descendo os halteres rente às pernas, coluna reta.","Pare ao sentir o posterior alongar e suba contraindo o glúteo."],
+"Panturrilha no leg press":["Ponta dos pés na borda de baixo da plataforma, joelhos quase estendidos.","Desça o calcanhar ao máximo e segure 1 s.","Empurre até a ponta dos pés e segure 1 s no topo."],
+"Puxada alta pegada aberta":["Pegada pronada bem aberta, coxas presas no apoio.","Puxe a barra até a parte de cima do peito, cotovelos para baixo.","Volte até estender os braços, sem soltar de vez."],
+"Rosca direta + tríceps na corda":["Bi-set: faça a rosca e, sem descanso, o tríceps.","Rosca: cotovelos parados, suba sem balançar o tronco.","Tríceps na corda: cotovelos colados, abra as mãos no final."],
+"Afundo com halteres":["Em pé com um halter em cada mão, dê um passo largo à frente.","Desça até o joelho de trás quase tocar o chão, tronco reto.","Volte empurrando com o calcanhar da frente. Alterne as pernas."],
+"Abdominal na polia":["Ajoelhado de frente para a polia alta, corda atrás da cabeça.","Enrole o tronco levando os cotovelos em direção aos joelhos.","Volte devagar sem sentar sobre os calcanhares. O quadril fica parado."],
 "Supino reto com barra":["Deite com olhos abaixo da barra, escápulas juntas e para baixo, pés firmes no chão.","Pegada um pouco mais aberta que os ombros. Desça a barra até a linha do mamilo, cotovelos a ~45° do tronco.","Empurre para cima e um pouco para trás, sem tirar o glúteo do banco."],
 "Supino inclinado com halteres":["Banco a 30°. Escápulas presas no banco.","Desça os halteres até a altura do peito, cotovelos a ~45°.","Suba juntando levemente os halteres no topo, sem bater um no outro."],
 "Desenvolvimento com halteres":["Sentado, costas apoiadas, halteres na altura das orelhas.","Empurre para cima até quase estender os cotovelos.","Desça controlando até a altura das orelhas. Não arqueie a lombar."],
@@ -816,7 +847,7 @@ function vHoje(){
   const iso=S.date, day=S.days[iso], w=wd(iso), util=w>=1&&w<=5, ehHoje=iso===hojeISO();
   let sk=S.sessao||day?.treino?.sessao||day?.rascunho?.sessao||sessaoDoDia(iso);
   if(!PLAN[sk])sk=sessaoDoDia(iso);
-  const P=PLAN[sk];
+  const P=planoDe(sk,iso);
   const salvo=day?.treino?.sessao===sk?day.treino:null;
   const dk=iso+"|"+sk, dr=S.draft[dk]||(day?.rascunho?.sessao===sk?{...day.rascunho.campos}:{});
   const st=seqTreino();
@@ -1119,7 +1150,7 @@ function registrosDia(iso){
   const d=S.days[iso];let r=[];
   if(d?.treino?.ex?.length)r=d.treino.ex.map(e=>({nome:e.nome,sets:(e.sets||[]).filter(s=>s&&s.reps)})).filter(e=>e.sets.length);
   else if(d?.rascunho&&PLAN[d.rascunho.sessao]){const c=d.rascunho.campos||{};
-    r=PLAN[d.rascunho.sessao].ex.map(([nome,reps],i)=>{const kg=parseFloat(String(c[`kg-${i}`]??"").replace(",","."));
+    r=planoDe(d.rascunho.sessao,iso).ex.map(([nome,reps],i)=>{const kg=parseFloat(String(c[`kg-${i}`]??"").replace(",","."));
       return {nome,sets:Array.from({length:nSets(reps)},(_,k)=>parseInt(c[`rp-${i}-${k}`])).filter(n=>n>0).map(n=>({kg:isNaN(kg)?null:kg,reps:n}))}}).filter(e=>e.sets.length)}
   if(regCache)regCache[iso]=r;return r;
 }
