@@ -1,7 +1,7 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#2346c4"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f5f0e6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15171b" media="(prefers-color-scheme: dark)"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Caderno de Treino</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: caderno de academia — barra de abas fixa no topo, uma coluna estreita de cartões funcionais, números tabulares */
 :root{
@@ -345,10 +345,153 @@ body.menuaberto{overflow:hidden}
 .cfgsec label.mrow select{width:auto;flex:none}
 .cfgsec h3{margin:0}
 .auto-list{margin:10px 0}.auto-list .ai{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.2))}.auto-list .ai>div{min-width:0}.auto-list .ai small{display:block}.auto-list .ai>span{white-space:nowrap;font-weight:600}
+/* ==== Design v2 (nov/2026): leitura fácil (dislexia) ====
+   Fonte Lexend, sem CAIXA ALTA, fundo creme (menos brilho), texto maior,
+   mais espaço entre blocos, ícone ao lado de cada título. */
+:root{
+  --bg:#f5f0e6; --surface:#fffdf8; --surface-2:#f1ebdf; --line:#e2d9c8; --field-line:#a89f8f;
+  --fg:#22201c; --muted:#5e574b; --accent:#2747c4; --accent-soft:#e4e8f8; --on-accent:#fff;
+  --prot:#b8480f; --prot-soft:#fbe6d6; --ok:#17803d; --warn:#a35a06;
+  --display:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:18px; --shadow:0 1px 2px rgba(60,45,20,.06),0 4px 14px rgba(60,45,20,.06);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15171b; --surface:#1e2127; --surface-2:#272b33; --line:#323742; --field-line:#4f5664;
+  --fg:#efebe3; --muted:#aaa497; --accent:#8fa6ff; --accent-soft:#232c4d; --on-accent:#10131a;
+  --prot:#fb9a55; --prot-soft:#3b2416; --ok:#5ad68a; --warn:#f2c14e; --shadow:none}}
+:root[data-theme="dark"]{
+  --bg:#15171b; --surface:#1e2127; --surface-2:#272b33; --line:#323742; --field-line:#4f5664;
+  --fg:#efebe3; --muted:#aaa497; --accent:#8fa6ff; --accent-soft:#232c4d; --on-accent:#10131a;
+  --prot:#fb9a55; --prot-soft:#3b2416; --ok:#5ad68a; --warn:#f2c14e; --shadow:none}
+:root[data-cor="verde"]{--accent-soft:#dff3e5}
+:root[data-cor="laranja"]{--accent-soft:#fbe6d6}
+body{margin:0;font-size:16.5px;line-height:1.6;letter-spacing:.01em;word-spacing:.04em;-webkit-font-smoothing:antialiased}
+/* Sem caixa alta: palavras em minúsculas têm formato mais fácil de reconhecer */
+h2,h3,nav.tabs button,.chip,.eyebrow,.dayt,th,.timer .lb,.done-tag,.danger h2,.danger .dstep,
+.brand h1,.brand .tit small,#menu h3,.pm .h{text-transform:none!important;letter-spacing:0!important}
+.wrap{gap:18px;padding-inline:16px;padding-block:16px 64px}
+
+/* Topo */
+header.top{background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:0;box-shadow:0 1px 0 var(--line)}
+.brand{padding:10px 16px 8px;gap:12px}
+.brand .hic{flex:none;width:44px;height:44px;border-radius:14px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center}
+.brand .hic svg{width:24px;height:24px}
+.brand .tit{gap:0}
+.brand .tit small{font:500 13px/1.3 var(--body);color:var(--muted)}
+.brand .tit small span{color:var(--muted)}
+.brand h1{font:700 24px/1.15 var(--display)}
+.menub{width:48px;height:48px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+
+/* Abas: botões grandes com ícone */
+nav.tabs{padding:0 16px 10px;gap:8px}
+nav.tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:8px 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted);font:600 15px/1.2 var(--body);white-space:normal;text-align:left}
+nav.tabs button svg{width:20px;height:20px;flex:none}
+nav.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* Ícones */
+.ic{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.125em}
+.hico{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;background:var(--accent-soft);color:var(--accent);align-self:center}
+.hico svg{width:20px;height:20px}
+h2.temico{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+.htx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.htx>small{font:500 14px/1.4 var(--body)!important;color:var(--muted)}
+details.sec>summary h2.temico{flex-wrap:nowrap}
+
+/* Cartões */
+.card,details.sec,.day,.prod{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--shadow)}
+.card{padding:20px;gap:16px}
+:root:not([data-theme="dark"]) .card{border-color:transparent}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .card{border-color:var(--line)}}
+h2{font:700 20px/1.3 var(--display)}
+h3{font:600 14.5px/1.4 var(--body);color:var(--muted)}
+details.sec>summary{padding:18px 20px;min-height:64px}
+details.sec>summary h2 small,.day h2 small{font-size:14px}
+.secbody{padding:0 20px 20px;gap:16px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.empty{font-size:15px;line-height:1.6}
+.note{font-size:14px;border-left:4px solid var(--accent-soft);padding:4px 0 4px 12px}
+
+/* Campos e botões */
+label{font-size:14px;gap:6px;font-weight:500}
+input,select{border-radius:12px;padding:10px 12px;min-height:48px;font-size:16px;border-width:1.5px}
+button.btn,button.ghost,label.ghost{border-radius:14px;min-height:48px;padding:10px 18px;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.btn{box-shadow:0 2px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+button.btn:active{transform:translateY(1px);box-shadow:none}
+button.ghost,label.ghost{border-width:1.5px}
+#salvarTreino,#iniciarTreino{min-height:56px;font-size:17.5px;border-radius:16px}
+
+/* Hoje */
+.eyebrow{font-size:14px;font-weight:600;color:var(--accent)}
+.dayt{font:700 34px/1.15 var(--display);margin:4px 0 6px}
+.pill{border-radius:14px;padding:8px 14px;font-size:14px;background:var(--surface-2);border-width:1.5px}
+.pill b{font-family:var(--display);font-size:20px;font-weight:700}
+.goal .num,.streak .big,.calnum b,.pts .tot{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+.goal .num{font-size:30px}
+.bar{height:12px;border:0}
+.macros{font-size:14px;gap:8px 16px}
+.chip{font-size:13px;font-weight:600;padding:4px 10px}
+
+/* Refeições: horário em etiqueta, linha mais arejada */
+.pm{grid-template-columns:58px minmax(0,1fr);column-gap:14px;row-gap:10px;padding:16px 0}
+.pm .h{font:600 14px/1 var(--body);color:var(--accent);background:var(--accent-soft);border-radius:10px;padding:8px 0;text-align:center;align-self:start}
+.pm .d b{font-size:16.5px;margin-bottom:2px}
+.pm .d span{font-size:14.5px;line-height:1.55}
+.pm button{border-radius:12px;min-height:48px;padding:8px 18px;font-size:15px;border-width:1.5px;display:inline-flex;align-items:center;gap:8px}
+.pm button.on{color:#fff}
+
+/* Exercícios */
+.ex{gap:12px;padding-top:16px}
+.exhead b{font-size:17px}
+.set,.caldia,.pts,.calnum div{border-radius:14px}
+.rp input,.kgf input{font-size:18px}
+.doneb,.rest button,.exhead .restb{border-radius:12px;border-width:1.5px}
+.ex.feito .doneb{color:#fff}
+
+/* Calendário */
+.cal{gap:6px}
+.cal button{border-radius:12px;font-size:15px;min-height:44px}
+.calleg{font-size:14px;gap:8px 16px}
+.week span{width:40px;height:40px;border-radius:12px;font-size:12px}
+
+/* Plano */
+.day{padding:18px 20px}
+.day ol{gap:8px;padding-left:22px}
+.day li{line-height:1.5}
+.day li span{display:block;font-size:14px}
+
+/* Listas e tabelas */
+table{font-size:15px}
+th{font-size:13px;font-weight:600}
+th,td{padding:10px 8px}
+
+/* Menu */
+#menu .scrim{background:rgba(20,18,14,.5)}
+#menu aside{background:var(--bg);padding-inline:18px;gap:20px}
+#menu .mnav{gap:8px}
+#menu .mnav button{min-height:60px;padding:0 14px;border-radius:16px;background:var(--surface);font:600 17px var(--body);gap:14px;box-shadow:var(--shadow)}
+#menu .mnav button .hico{width:40px;height:40px}
+#menu .mnav button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+#menu .mnav button[aria-current="page"] .hico{background:color-mix(in srgb,var(--on-accent) 22%,transparent);color:var(--on-accent)}
+#menu .mnav button small{display:block;font:400 13px/1.3 var(--body);opacity:.8}
+#menu .mclose{border-radius:14px;width:48px;height:48px}
+#menu .mfoot{font-size:14px}
+
+/* Barra do treino e aviso */
+.timer{border-radius:20px 20px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18)}
+.timer button{border-radius:12px}
+.toast{border-radius:14px;padding:12px 18px;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100vw - 32px)}
+.danger button{border-radius:14px}
+.cfgsec .seg,#menu .seg{border-radius:14px}
+.cfgsec .seg button,#menu .seg button{border-radius:11px;min-height:48px}
+details.how summary,details.more summary{font-size:15px}
+@media (prefers-reduced-motion:no-preference){
+  nav.tabs button,#menu .mnav button,button.btn,button.ghost,.pm button{transition:background-color .15s,color .15s,border-color .15s}
+}
 </style>
 
 <header class="top">
-  <div class="brand"><div class="tit"><small>Caderno de <span>Treino</span></small><h1 id="telaNome">Hoje</h1></div><span class="sync" id="sync">Carregando…</span><button class="menub" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><span></span></button></div>
+  <div class="brand"><span class="hic" id="telaIc" aria-hidden="true"></span><div class="tit"><small>Caderno de <span>Treino</span></small><h1 id="telaNome">Hoje</h1></div><span class="sync" id="sync">Carregando…</span><button class="menub" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><span></span></button></div>
   <nav class="tabs" id="ctabs" role="tablist" hidden></nav>
 </header>
 
@@ -373,6 +516,7 @@ const CFG_PADRAO={tema:"auto",cor:"azul",letra:"normal",som:true,vibrar:true,des
 let CFG={...CFG_PADRAO};try{CFG={...CFG_PADRAO,...JSON.parse(localStorage.getItem("caderno-treino-v1-cfg")||"{}")}}catch(e){}
 function aplicaCfg(){const h=document.documentElement;
   if(CFG.tema==="auto")delete h.dataset.theme;else h.dataset.theme=CFG.tema;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{if(!m.dataset.orig)m.dataset.orig=m.content;m.content=CFG.tema==="light"?"#f5f0e6":CFG.tema==="dark"?"#15171b":m.dataset.orig});
   if(CFG.cor==="azul")delete h.dataset.cor;else h.dataset.cor=CFG.cor;
   if(CFG.letra==="grande")h.dataset.letra="grande";else delete h.dataset.letra;}
 function salvaCfg(){try{localStorage.setItem("caderno-treino-v1-cfg",JSON.stringify(CFG))}catch(e){}aplicaCfg()}
@@ -666,6 +810,43 @@ async function init(){
 function setSync(t){document.getElementById("sync").textContent=t}
 let tt;function toast(t){const el=document.getElementById("toast");el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200)}
 
+// ---------- Ícones (traço simples, ficam ao lado dos rótulos) ----------
+const ICS={
+  halter:'<path d="M6 5v14M18 5v14M3 8.5v7M21 8.5v7M6 12h12"/>',
+  grafico:'<path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/>',
+  talher:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  celular:'<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 18h.01"/>',
+  hoje:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  lista:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+  calendario:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+  regua:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2"/>',
+  capsula:'<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  sino:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  baixar:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  ajustes:'<path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
+  alvo:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  fogo:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  balanca:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  historico:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  casa:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  pessoa:'<circle cx="12" cy="7" r="4"/><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>',
+  sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  relogio:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  estrela:'<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  prato:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICS[n]||ICS.info}</svg>`;
+const CAT_IC={"Treino":"halter","Progresso":"grafico","Alimentação":"talher","App":"celular"};
+const TELA_IC={hoje:"hoje",semana:"lista",progresso:"calendario",corpo:"regua",supl:"capsula",lembretes:"sino",backup:"baixar",ajustes:"ajustes"};
+// título do cartão → ícone (pelo começo do texto)
+const H2_IC=[["Meta do dia","alvo"],["Treinos da semana","lista"],["Treino","halter"],["Alimentação","talher"],["Sequência","fogo"],["Calendário","calendario"],["Resumo","estrela"],["Peso corporal","balanca"],["Evolução de carga","grafico"],["Histórico","historico"],["Status","regua"],["Mês a mês","regua"],["Seus dados","pessoa"],["Como a meta","info"],["Aparência","sol"],["Descanso","relogio"],["Backup","baixar"],["Faltou","casa"],["Cardápio","prato"],["Minha escolha","prato"],["Sáb/Dom","casa"],["Seg","halter"],["Ter","halter"],["Qua","halter"],["Qui","halter"],["Sex","halter"],["Suplementos","capsula"],["Lembretes","sino"],["Push","casa"],["Pull","casa"],["Pernas","casa"],["Superior","casa"],["Inferior","casa"]];
+function decorar(raiz){raiz.querySelectorAll("h2:not(.temico)").forEach(h=>{
+  const t=h.textContent.trim(),m=H2_IC.find(([k])=>t.startsWith(k));if(!m)return;
+  const tx=document.createElement("span");tx.className="htx";while(h.firstChild)tx.appendChild(h.firstChild);
+  h.classList.add("temico");h.insertAdjacentHTML("afterbegin",`<span class="hico">${ic(m[1])}</span>`);h.appendChild(tx)})}
+
 // ---------- Menu ☰: cada tela é uma opção, separadas por categoria ----------
 const TELAS={hoje:"Hoje",semana:"Plano de treino",progresso:"Calendário e cargas",corpo:"Evolução física",supl:"Suplementos",lembretes:"Lembretes",backup:"Backup",ajustes:"Ajustes"};
 const MENU_CAT=[["Treino",["hoje","semana"]],["Progresso",["progresso","corpo"]],["Alimentação",["supl"]],["App",["lembretes","backup","ajustes"]]];
@@ -673,12 +854,12 @@ const catDe=t=>MENU_CAT.find(([,ts])=>ts.includes(t))||MENU_CAT[0];
 function ultimaDe(cat){let u={};try{u=JSON.parse(localStorage.getItem(LS+"-catTab")||"{}")}catch(e){}const ts=MENU_CAT.find(c=>c[0]===cat)[1];return ts.includes(u[cat])?u[cat]:ts[0]}
 function guardaCat(){try{const u=JSON.parse(localStorage.getItem(LS+"-catTab")||"{}");u[catDe(S.tab)[0]]=S.tab;localStorage.setItem(LS+"-catTab",JSON.stringify(u))}catch(e){}}
 function abasHtml(){const [cat,ts]=catDe(S.tab);ctabs.hidden=ts.length<2;ctabs.setAttribute("aria-label",cat);
-  ctabs.innerHTML=ts.length<2?"":ts.map(t=>`<button role="tab" data-aba="${t}" aria-selected="${S.tab===t}">${TELAS[t]}</button>`).join("");
+  ctabs.innerHTML=ts.length<2?"":ts.map(t=>`<button role="tab" data-aba="${t}" aria-selected="${S.tab===t}">${ic(TELA_IC[t])}<span>${TELAS[t]}</span></button>`).join("");
   ctabs.querySelectorAll("[data-aba]").forEach(b=>b.onclick=()=>irPara(b.dataset.aba))}
 function irPara(tab,depois){S.tab=tab;render();window.scrollTo(0,0);if(depois)depois()}
 function menuHtml(){
   return `<div class="mh"><h2>Menu</h2><button class="mclose" id="menuFecha" aria-label="Fechar menu">×</button></div>
-  <nav class="mnav" aria-label="Categorias">${MENU_CAT.map(([cat,ts])=>`<button data-ir="${ts.includes(S.tab)?S.tab:ultimaDe(cat)}" ${ts.includes(S.tab)?'aria-current="page"':""}>${cat}</button>`).join("")}</nav>
+  <nav class="mnav" aria-label="Categorias">${MENU_CAT.map(([cat,ts])=>`<button data-ir="${ts.includes(S.tab)?S.tab:ultimaDe(cat)}" ${ts.includes(S.tab)?'aria-current="page"':""}><span class="hico">${ic(CAT_IC[cat])}</span><span>${cat}<small>${ts.map(t=>TELAS[t]).join(" · ")}</small></span></button>`).join("")}</nav>
   <p class="mfoot">${esc(document.getElementById("sync").textContent)}</p>`;
 }
 function menuAbre(){menuBox.innerHTML=menuHtml();menu.hidden=false;document.body.classList.add("menuaberto");menuBtn.setAttribute("aria-expanded","true");
@@ -712,6 +893,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden)menuFe
 
 // ---------- Render ----------
 const app=document.getElementById("app");
+new MutationObserver(()=>decorar(app)).observe(app,{childList:true,subtree:true});
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));render();window.scrollTo(0,0)});
 const VIEWS={hoje:()=>vHoje(),semana:()=>vPlano(app),progresso:()=>vProgresso(),corpo:()=>vCorpo(),supl:()=>vSupl(app),lembretes:()=>vLembretes(app),backup:()=>vBackup(),ajustes:()=>vAjustes()};
 try{const t=localStorage.getItem(LS+"-tab");if(t&&VIEWS[t]){S.tab=t;document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab===t))}}catch(e){}
@@ -721,8 +903,8 @@ function render(fromSnap){
   if(fromSnap&&document.activeElement&&app.contains(document.activeElement)&&document.activeElement.matches("input,select"))return;
   try{localStorage.setItem(LS+"-tab",S.tab)}catch(e){}
   if(!VIEWS[S.tab])S.tab="hoje";
-  {const cat=catDe(S.tab)[0];telaNome.textContent=cat;document.title=TELAS[S.tab]+" · Caderno de Treino";guardaCat();abasHtml()}
-  VIEWS[S.tab]();
+  {const cat=catDe(S.tab)[0];telaNome.textContent=cat;telaIc.innerHTML=ic(CAT_IC[cat]);document.title=TELAS[S.tab]+" · Caderno de Treino";guardaCat();abasHtml()}
+  VIEWS[S.tab]();decorar(app);
   if(PWA)appInfo();
 }
 
