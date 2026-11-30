@@ -535,10 +535,10 @@ const PLAN = {
   superior:{nome:"Superior", foco:"Força no tronco todo", dia:4, ex:[
     ["Supino reto com barra","4x6-8"],["Remada curvada com barra","3x6-8"],["Desenvolvimento com halteres","3x8-10"],
     ["Puxada alta pegada aberta","3x10-12"],["Paralelas (mergulho)","3x6-10"],["Rosca direta + tríceps na corda","3x10-12"]]},
-  inferior:{nome:"Inferior + core", foco:"Pernas, glúteo e abdômen", dia:5, ex:[
+  inferior:{nome:"Inferior + core", foco:"Pernas, glúteo e abdômen (extra, opcional)", dia:5, extra:true, ex:[
     ["Levantamento terra","3x6"],["Afundo com halteres","3x10"],["Cadeira flexora","3x10"],
     ["Elevação pélvica","3x8-10"],["Panturrilha sentado","4x10-12"],["Abdominal na polia","3x10-12"]]},
-  casa:{nome:"Barra em casa", foco:"Opcional no fim de semana ou se faltar à academia", dia:6, ex:[
+  casa:{nome:"Barra em casa", foco:"Opcional de sexta a domingo ou se faltar à academia", dia:6, ex:[
     ["Barra fixa pronada","4xmáx"],["Barra fixa supinada","3xmáx"],["Barra australiana / negativa lenta","3x8"],
     ["Elevação de pernas na barra","3x10-15"]]},
   // Calistenia em casa: mesma divisão de músculos do treino da academia que faltou. Carga = mochila nas costas (opcional).
@@ -574,16 +574,19 @@ const PLAN_ANT={
 };
 function planoDe(sk,iso){const p=PLAN[sk];return p&&iso<CICLO_INI&&PLAN_ANT[sk]?{...p,ex:PLAN_ANT[sk]}:p}
 const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
-function sessaoDoDia(iso){const d=new Date(iso+"T12:00:00").getDay();if(d===0||d===6){const f=faltou(iso);return f?"c-"+f.sk:"casa"}return Object.keys(PLAN).find(k=>PLAN[k].dia===d)||"casa"}
-// Primeiro treino da academia que ficou sem registro nesta semana (seg a sex, antes do dia informado)
+// Academia de segunda a quinta (desde 30/11/2026). Até 29/11 a sexta também era dia de treino.
+const SEXTA_ATE="2026-11-29";
+function diaTreino(iso){const w=new Date(iso+"T12:00:00").getDay();return w>=1&&(w<=4||(w===5&&iso<=SEXTA_ATE))}
+function sessaoDoDia(iso){const d=new Date(iso+"T12:00:00").getDay();if(!diaTreino(iso)){const f=faltou(iso);return f?"c-"+f.sk:"casa"}return Object.keys(PLAN).find(k=>PLAN[k].dia===d)||"casa"}
+// Primeiro treino da academia que ficou sem registro nesta semana (seg a qui, antes do dia informado)
 function faltou(iso){const w=new Date(iso+"T12:00:00").getDay(),seg=addDias(iso,-((w+6)%7));
-  for(let i=0;i<5;i++){const d=addDias(seg,i);if(d>=iso)break;const k=Object.keys(PLAN).find(k=>PLAN[k].dia===i+1);
+  for(let i=0;i<5;i++){const d=addDias(seg,i);if(d>=iso)break;if(!diaTreino(d))continue;const k=Object.keys(PLAN).find(k=>PLAN[k].dia===i+1);
     if(k&&!feitaNaSemana(k,seg,iso)){return {sk:k,d}}}
   return null}
 function feitaNaSemana(k,seg,ate){for(let i=0;i<7;i++){const d=addDias(seg,i);if(d>ate)break;const x=S.days[d]?.treino?.sessao;if(x===k||x==="c-"+k)return true}return false}
 // Exercícios da academia feitos com o peso do corpo (sem equipamento)
 const CORPO=new Set(["Panturrilha em pé","Paralelas (mergulho)","Abdominal infra","Barra fixa (ou puxada alta)","Barra fixa supinada (ou puxada supinada)"]);
-function rotuloSessao(k){const p=PLAN[k];return p.casa?"Casa":k==="casa"?"Sáb/Dom":DIAS[p.dia]}
+function rotuloSessao(k){const p=PLAN[k];return p.casa?"Casa":k==="casa"?"Sex a Dom":p.extra?"Extra":DIAS[p.dia]}
 function nSets(r){return parseInt(r)||3}
 
 // ---------- Alimentos rápidos (valores aproximados, tabela TACO) ----------
@@ -841,7 +844,7 @@ const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICS[n]||IC
 const CAT_IC={"Treino":"halter","Progresso":"grafico","Alimentação":"talher","App":"celular"};
 const TELA_IC={hoje:"hoje",semana:"lista",progresso:"calendario",corpo:"regua",supl:"capsula",lembretes:"sino",backup:"baixar",ajustes:"ajustes"};
 // título do cartão → ícone (pelo começo do texto)
-const H2_IC=[["Meta do dia","alvo"],["Treinos da semana","lista"],["Treino","halter"],["Alimentação","talher"],["Sequência","fogo"],["Calendário","calendario"],["Resumo","estrela"],["Peso corporal","balanca"],["Evolução de carga","grafico"],["Histórico","historico"],["Status","regua"],["Mês a mês","regua"],["Seus dados","pessoa"],["Como a meta","info"],["Aparência","sol"],["Descanso","relogio"],["Backup","baixar"],["Faltou","casa"],["Cardápio","prato"],["Minha escolha","prato"],["Sáb/Dom","casa"],["Seg","halter"],["Ter","halter"],["Qua","halter"],["Qui","halter"],["Sex","halter"],["Suplementos","capsula"],["Lembretes","sino"],["Push","casa"],["Pull","casa"],["Pernas","casa"],["Superior","casa"],["Inferior","casa"]];
+const H2_IC=[["Meta do dia","alvo"],["Treinos da semana","lista"],["Treino","halter"],["Alimentação","talher"],["Sequência","fogo"],["Calendário","calendario"],["Resumo","estrela"],["Peso corporal","balanca"],["Evolução de carga","grafico"],["Histórico","historico"],["Status","regua"],["Mês a mês","regua"],["Seus dados","pessoa"],["Como a meta","info"],["Aparência","sol"],["Descanso","relogio"],["Backup","baixar"],["Faltou","casa"],["Cardápio","prato"],["Minha escolha","prato"],["Sáb/Dom","casa"],["Sex a Dom","casa"],["Extra","halter"],["Seg","halter"],["Ter","halter"],["Qua","halter"],["Qui","halter"],["Sex","halter"],["Suplementos","capsula"],["Lembretes","sino"],["Push","casa"],["Pull","casa"],["Pernas","casa"],["Superior","casa"],["Inferior","casa"]];
 function decorar(raiz){raiz.querySelectorAll("h2:not(.temico)").forEach(h=>{
   const t=h.textContent.trim(),m=H2_IC.find(([k])=>t.startsWith(k));if(!m)return;
   const tx=document.createElement("span");tx.className="htx";while(h.firstChild)tx.appendChild(h.firstChild);
@@ -1026,16 +1029,16 @@ setInterval(()=>{if(WK.start&&!(WK.restEnd>Date.now()))notif()},60000);
 wkTick();
 
 function vHoje(){
-  const iso=S.date, day=S.days[iso], w=wd(iso), util=w>=1&&w<=5, ehHoje=iso===hojeISO();
+  const iso=S.date, day=S.days[iso], w=wd(iso), util=diaTreino(iso), ehHoje=iso===hojeISO();
   let sk=S.sessao||day?.treino?.sessao||day?.rascunho?.sessao||sessaoDoDia(iso);
   if(!PLAN[sk])sk=sessaoDoDia(iso);
   const P=planoDe(sk,iso);
   const salvo=day?.treino?.sessao===sk?day.treino:null;
   const dk=iso+"|"+sk, dr=S.draft[dk]||(day?.rascunho?.sessao===sk?{...day.rascunho.campos}:{});
   const st=seqTreino();
-  const fal=w===0||w===6?faltou(iso):null;
+  const fal=!util?faltou(iso):null;
   // Dia de semana: o treino mais recente da semana que ficou sem registro, para repor hoje
-  const repor=util&&!day?.treino?(()=>{for(let d=addDias(iso,-1);wd(d)>=1&&wd(d)<=5&&d<iso;d=addDias(d,-1)){{const k=Object.keys(PLAN).find(k=>PLAN[k].dia===wd(d));if(k&&k!==sk&&!feitaNaSemana(k,addDias(iso,-((wd(iso)+6)%7)),iso))return {sk:k,d}}if(wd(d)===1)break}return null})():null;
+  const repor=util&&!day?.treino?(()=>{for(let d=addDias(iso,-1);diaTreino(d)&&d<iso;d=addDias(d,-1)){{const k=Object.keys(PLAN).find(k=>PLAN[k].dia===wd(d));if(k&&k!==sk&&!feitaNaSemana(k,addDias(iso,-((wd(iso)+6)%7)),iso))return {sk:k,d}}if(wd(d)===1)break}return null})():null;
   const casaHint=P.casa?`<div class="note row between" style="margin:0;gap:8px"><span>${fal&&fal.sk===P.de?`Repõe o <b>${PLAN[P.de].nome}</b> que ficou sem registro (${DIAS[wd(fal.d)]} ${fmtData(fal.d)}).`:`Versão em casa do <b>${PLAN[P.de].nome}</b>: mesmos músculos, sem academia.`} Sem barra? Use a remada invertida na mesa. Para dificultar, coloque peso numa mochila e anote em "Carga".</span><button class="ghost" data-sess="${P.de}">${util?"Voltar para a academia":"Ver versão da academia"}</button></div>`
     :PLAN["c-"+sk]?`<div class="row" style="gap:8px;flex-wrap:wrap">${repor?`<button class="ghost" data-sess="${repor.sk}">Repor ${PLAN[repor.sk].nome} de ${DIAS[wd(repor.d)]}</button>`:""}${sk!==sessaoDoDia(iso)&&!P.casa?`<button class="ghost" data-sess="${sessaoDoDia(iso)}">Voltar ao treino de hoje</button>`:""}<button class="ghost" data-sess="c-${sk}">Vou treinar em casa (calistenia)</button></div>`:"";
   const exHtml=P.ex.map(([nome,reps],i)=>{
@@ -1348,10 +1351,10 @@ function aumentosDia(iso){
 }
 function nomeSessaoDia(iso){const k=S.days[iso]?.treino?.sessao||S.days[iso]?.rascunho?.sessao;return PLAN[k]?.nome||""}
 function inicioRegistros(){return Object.keys(S.days).sort().find(d=>registrosDia(d).length)||null}
-// verde: pelo menos uma série; verde forte: carga maior; vermelho: dia de treino (seg a sex) que passou sem registro
+// verde: pelo menos uma série; verde forte: carga maior; vermelho: dia de treino (seg a qui) que passou sem registro
 function statusDia(iso,hoje,ini){
   if(registrosDia(iso).length)return aumentosDia(iso).length?"up":"ok";
-  const w=wd(iso);if(w>=1&&w<=5&&ini&&iso>=ini&&iso<hoje)return "miss";
+  if(diaTreino(iso)&&ini&&iso>=ini&&iso<hoje)return "miss";
   return iso>hoje?"fut":"";
 }
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
@@ -1404,12 +1407,12 @@ function cardResumoMes(mes){
     :`<p class="empty">Nenhuma série registrada em ${nomeMes(mes).split(" ")[0]}.</p>`}
   </section>`;
 }
-// Pontos: treino em dia útil +10, treino extra no fim de semana +5, cada exercício com carga maior +5, falta −10
+// Pontos: treino de seg a qui +10, treino extra de sexta a domingo +5, cada exercício com carga maior +5, falta −10
 const PTS={treino:10,extra:5,carga:5,falta:-10};
-function pontosDia(iso,hoje,ini){const st=statusDia(iso,hoje,ini),w=wd(iso),fds=w===0||w===6,r={treino:0,extra:0,carga:0,falta:0};
+function pontosDia(iso,hoje,ini){const st=statusDia(iso,hoje,ini),fds=!diaTreino(iso),r={treino:0,extra:0,carga:0,falta:0};
   if(st==="ok"||st==="up"){if(fds)r.extra=PTS.extra;else r.treino=PTS.treino;r.carga=aumentosDia(iso).length*PTS.carga}
   if(st==="miss")r.falta=PTS.falta;r.total=r.treino+r.extra+r.carga+r.falta;return r}
-function metaMes(mes){return diasDoMes(mes).filter(d=>{const w=wd(d);return w>=1&&w<=5}).length*PTS.treino+20}
+function metaMes(mes){return diasDoMes(mes).filter(diaTreino).length*PTS.treino+20}
 function pontosMes(mes){const hoje=hojeISO(),ini=inicioRegistros(),t={treino:0,extra:0,carga:0,falta:0,total:0};
   diasDoMes(mes).forEach(d=>{if(d>hoje)return;const p=pontosDia(d,hoje,ini);for(const k in t)t[k]+=p[k]});t.meta=metaMes(mes);return t}
 function pontosHtml(mes){const p=pontosMes(mes),pct=Math.max(0,Math.min(100,p.total/p.meta*100)),bateu=p.total>=p.meta,falta=p.meta-p.total;
@@ -1472,11 +1475,11 @@ function addDias(iso,n){const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+
 function wd(iso){return new Date(iso+"T12:00:00").getDay()}
 function treinou(iso){return !!S.days[iso]?.treino}
 function seqTreino(){
-  // conta dias úteis seguidos com treino; fim de semana não quebra; hoje sem treino ainda não quebra
+  // conta dias de treino (seg a qui) seguidos; sexta a domingo não quebra; hoje sem treino ainda não quebra
   const hoje=hojeISO();let d=hoje,n=0;
   if(!treinou(d))d=addDias(d,-1);
   for(let i=0;i<400;i++){const w=wd(d);
-    if(w===0||w===6){if(treinou(d))n++;d=addDias(d,-1);continue}
+    if(!diaTreino(d)){if(treinou(d))n++;d=addDias(d,-1);continue}
     if(!treinou(d))break;n++;d=addDias(d,-1)}
   return n;
 }
@@ -1484,7 +1487,7 @@ function recordeTreino(){
   const ds=Object.keys(S.days).filter(treinou).sort();if(!ds.length)return 0;
   let best=0,cur=0,d=ds[0];const end=hojeISO();
   while(d<=end){const w=wd(d);
-    if(treinou(d)){cur++;best=Math.max(best,cur)}else if(w!==0&&w!==6&&d!==end)cur=0;
+    if(treinou(d)){cur++;best=Math.max(best,cur)}else if(diaTreino(d)&&d!==end)cur=0;
     d=addDias(d,1)}
   return best;
 }
@@ -1492,7 +1495,7 @@ function bateuProt(iso){const M=metas(profileVivo());return totaisDia(iso).p>=M.
 function seqProt(){let d=hojeISO(),n=0;if(!bateuProt(d))d=addDias(d,-1);for(let i=0;i<400&&bateuProt(d);i++){n++;d=addDias(d,-1)}return n}
 function cardStreak(){
   const hoje=hojeISO(),w=wd(hoje),seg=addDias(hoje,-((w+6)%7));
-  const dots=[0,1,2,3,4].map(i=>{const d=addDias(seg,i);return `<span class="${treinou(d)?"on":""} ${d===hoje?"today":""}" title="${fmtData(d)}">${DIAS[i+1]}</span>`}).join("");
+  const dots=[0,1,2,3].map(i=>{const d=addDias(seg,i);return `<span class="${treinou(d)?"on":""} ${d===hoje?"today":""}" title="${fmtData(d)}">${DIAS[i+1]}</span>`}).join("");
   const st=seqTreino(),rec=Math.max(recordeTreino(),st),sp=seqProt();
   return `<section class="card">
     <div class="row between"><h2>Sequência</h2><div class="week" aria-label="Treinos desta semana">${dots}</div></div>
@@ -1500,7 +1503,7 @@ function cardStreak(){
       <div><h3>Treinos seguidos</h3><div class="big">${st} <small>recorde ${rec}</small></div></div>
       <div><h3>Dias na meta de proteína</h3><div class="big">${sp} <small>${sp===1?"dia":"dias"}</small></div></div>
     </div>
-    <p class="small muted">${st?"Não quebre a sequência: fim de semana não conta como falta.":"Salve o treino de hoje para começar a sequência."}</p>
+    <p class="small muted">${st?"Não quebre a sequência: sexta, sábado e domingo não contam como falta.":"Salve o treino de hoje para começar a sequência."}</p>
   </section>`;
 }
 function jantarHoje(iso){const w=wd(iso),e=menuAtual()?S.menu?.escolhas?.[w]:"";if(!e)return "";
@@ -1583,17 +1586,17 @@ function vSupl(root=app){
 
 function vPlano(root=app){
   const hw=wd(hojeISO());
-  const eHoje=(k,p)=>p.dia===hw||(k==="casa"&&(hw===0||hw===6));
+  const ht=diaTreino(hojeISO()),eHoje=(k,p)=>(ht&&!p.extra&&p.dia===hw)||(k==="casa"&&!ht);
   root.innerHTML=`
   <section class="card"><h2>Treinos da semana</h2>
-  <p class="note">Cada músculo é treinado 2× por semana. Descanse 2 a 3 min nos exercícios pesados e 60 a 90 s nos leves. Toque num dia para ver os exercícios.</p></section>
+  <p class="note">Academia de segunda a quinta. Peito, costas e ombros 2× por semana. Sexta é livre: faça o treino extra se quiser. Descanse 2 a 3 min nos exercícios pesados e 60 a 90 s nos leves. Toque num dia para ver os exercícios.</p></section>
   ${Object.entries(PLAN).filter(([k,p])=>!p.casa).map(([k,p])=>`<details class="sec" ${eHoje(k,p)?"open":""}>
-    <summary><h2>${k==="casa"?"Sáb/Dom":DIAS[p.dia]} · ${p.nome} <small>${p.foco}</small></h2>${eHoje(k,p)?`<span class="chip">Hoje</span>`:""}</summary>
+    <summary><h2>${k==="casa"?"Sex a Dom":p.extra?"Extra":DIAS[p.dia]} · ${p.nome} <small>${p.foco}</small></h2>${eHoje(k,p)?`<span class="chip">Hoje</span>`:""}</summary>
     <div class="secbody"><ol style="margin:0;padding-left:20px;display:grid;gap:6px">${p.ex.map(([n,r])=>`<li>${esc(n)} <span class="muted">${r}</span>${howHtml(n)}</li>`).join("")}</ol>
     ${k==="casa"?`<p class="small muted" style="margin:0">Sem conseguir 6 repetições na barra? Faça negativas: suba com impulso e desça em 4 segundos.</p>`:""}</div>
   </details>`).join("")}
   <section class="card"><h2>Faltou à academia? Treine em casa</h2>
-  <p class="note">Cada treino tem uma versão de calistenia com os mesmos músculos. No fim de semana o app já sugere o treino que ficou sem registro. Em dia de semana, toque em "Vou treinar em casa" na tela Hoje.</p></section>
+  <p class="note">Cada treino tem uma versão de calistenia com os mesmos músculos. De sexta a domingo o app já sugere o treino que ficou sem registro. Em dia de semana, toque em "Vou treinar em casa" na tela Hoje.</p></section>
   ${Object.entries(PLAN).filter(([k,p])=>p.casa).map(([k,p])=>`<details class="sec">
     <summary><h2>${p.nome} <small>${p.foco}</small></h2></summary>
     <div class="secbody"><ol style="margin:0;padding-left:20px;display:grid;gap:6px">${p.ex.map(([n,r])=>`<li>${esc(n)} <span class="muted">${r}</span>${howHtml(n)}</li>`).join("")}</ol></div>
