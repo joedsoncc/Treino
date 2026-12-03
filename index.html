@@ -534,7 +534,7 @@ const PLAN = {
     ["Cadeira extensora","3x10-12"],["Mesa flexora","3x8-10"],["Panturrilha no leg press","4x10-12"]]},
   superior:{nome:"Superior", foco:"Força no tronco todo", dia:4, ex:[
     ["Supino reto com barra","4x6-8"],["Remada curvada com barra","3x6-8"],["Desenvolvimento com halteres","3x8-10"],
-    ["Puxada alta pegada aberta","3x10-12"],["Mergulho na máquina assistida","3x6-10"],["Rosca direta + tríceps na corda","3x10-12"]]},
+    ["Puxada alta pegada aberta","3x10-12"],["Mergulho na máquina assistida","3x6-10"],["Rosca direta (bi-set)","3x10-12"],["Tríceps na corda (bi-set)","3x10-12"]]},
   inferior:{nome:"Inferior + core", foco:"Pernas, glúteo e abdômen (extra, opcional)", dia:5, extra:true, ex:[
     ["Levantamento terra","3x6"],["Afundo com halteres","3x10"],["Cadeira flexora","3x10"],
     ["Elevação pélvica","3x8-10"],["Panturrilha sentado","4x10-12"],["Abdominal na polia","3x10-12"]]},
@@ -572,12 +572,14 @@ const PLAN_ANT={
   inferior:[["Levantamento terra","3x5"],["Agachamento búlgaro","3x8-10"],["Cadeira flexora","3x12"],
     ["Elevação pélvica","3x10"],["Panturrilha sentado","4x15"],["Abdominal infra","3x12-15"]]
 };
-// Máquina assistida (contrapeso) desde 03/12/2026: antes disso o exercício tinha o nome antigo
-const ASSIST_INI="2026-12-03",ASSIST_ANT={"Barra supinada na máquina assistida":"Barra fixa supinada (ou puxada supinada)","Mergulho na máquina assistida":"Paralelas (mergulho)"};
+// Desde 04/12/2026: máquina assistida (contrapeso) e bi-set de quinta separado. Antes disso valem os nomes antigos.
+const ASSIST_INI="2026-12-04",ASSIST_ANT={"Barra supinada na máquina assistida":"Barra fixa supinada (ou puxada supinada)","Mergulho na máquina assistida":"Paralelas (mergulho)"};
 // Na máquina assistida o peso ajuda: menos peso = mais difícil = evolução
 const ASSIST=new Set(Object.keys(ASSIST_ANT));
 function planoDe(sk,iso){const p=PLAN[sk];if(!p)return p;if(iso<CICLO_INI&&PLAN_ANT[sk])return {...p,ex:PLAN_ANT[sk]};
-  return iso<ASSIST_INI?{...p,ex:p.ex.map(([n,r])=>[ASSIST_ANT[n]||n,r])}:p}
+  if(iso>=ASSIST_INI)return p;
+  const ex=[];p.ex.forEach(([n,r])=>{if(n==="Tríceps na corda (bi-set)")return;ex.push([n==="Rosca direta (bi-set)"?"Rosca direta + tríceps na corda":ASSIST_ANT[n]||n,r])});
+  return {...p,ex}}
 const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 // Academia de segunda a quinta (desde 30/11/2026). Até 29/11 a sexta também era dia de treino.
 const SEXTA_ATE="2026-11-29";
@@ -621,6 +623,8 @@ const HOW={
 "Stiff com halteres":["Halteres à frente das coxas, joelhos levemente dobrados e fixos.","Leve o quadril para trás descendo os halteres rente às pernas, coluna reta.","Pare ao sentir o posterior alongar e suba contraindo o glúteo."],
 "Panturrilha no leg press":["Ponta dos pés na borda de baixo da plataforma, joelhos quase estendidos.","Desça o calcanhar ao máximo e segure 1 s.","Empurre até a ponta dos pés e segure 1 s no topo."],
 "Puxada alta pegada aberta":["Pegada pronada bem aberta, coxas presas no apoio.","Puxe a barra até a parte de cima do peito, cotovelos para baixo.","Volte até estender os braços, sem soltar de vez."],
+"Rosca direta (bi-set)":["Bi-set: faça a rosca e, sem descanso, o tríceps na corda.","Cotovelos parados, suba sem balançar o tronco.","Anote a carga e as reps da rosca aqui."],
+"Tríceps na corda (bi-set)":["Logo depois da rosca, sem descanso.","Cotovelos colados, abra as mãos no final.","Descanse só depois do tríceps."],
 "Rosca direta + tríceps na corda":["Bi-set: faça a rosca e, sem descanso, o tríceps.","Rosca: cotovelos parados, suba sem balançar o tronco.","Tríceps na corda: cotovelos colados, abra as mãos no final."],
 "Afundo com halteres":["Em pé com um halter em cada mão, dê um passo largo à frente.","Desça até o joelho de trás quase tocar o chão, tronco reto.","Volte empurrando com o calcanhar da frente. Alterne as pernas."],
 "Abdominal na polia":["Ajoelhado de frente para a polia alta, corda atrás da cabeça.","Enrole o tronco levando os cotovelos em direção aos joelhos.","Volte devagar sem sentar sobre os calcanhares. O quadril fica parado."],
