@@ -527,14 +527,14 @@ const PLAN = {
     ["Supino inclinado com barra","4x8-10"],["Supino reto com halteres","3x10-12"],["Desenvolvimento Arnold","3x10-12"],
     ["Elevação lateral na polia","4x10-12"],["Crossover na polia","3x12-15"],["Tríceps testa","3x8-10"]]},
   pull:{nome:"Pull", foco:"Costas e bíceps", dia:2, ex:[
-    ["Barra fixa supinada (ou puxada supinada)","4x8-10"],["Remada cavalinho","4x8-10"],["Remada unilateral com halter","3x10-12"],
+    ["Barra supinada na máquina assistida","4x8-10"],["Remada cavalinho","4x8-10"],["Remada unilateral com halter","3x10-12"],
     ["Crucifixo inverso no peck deck","3x12-15"],["Rosca Scott","3x10-12"],["Rosca martelo","3x12"]]},
   pernas:{nome:"Pernas", foco:"Quadríceps, posterior e panturrilha", dia:3, ex:[
     ["Agachamento livre","4x8-10"],["Agachamento hack","3x10-12"],["Stiff com halteres","3x10-12"],
     ["Cadeira extensora","3x10-12"],["Mesa flexora","3x8-10"],["Panturrilha no leg press","4x10-12"]]},
   superior:{nome:"Superior", foco:"Força no tronco todo", dia:4, ex:[
     ["Supino reto com barra","4x6-8"],["Remada curvada com barra","3x6-8"],["Desenvolvimento com halteres","3x8-10"],
-    ["Puxada alta pegada aberta","3x10-12"],["Paralelas (mergulho)","3x6-10"],["Rosca direta + tríceps na corda","3x10-12"]]},
+    ["Puxada alta pegada aberta","3x10-12"],["Mergulho na máquina assistida","3x6-10"],["Rosca direta (bi-set)","3x10-12"],["Tríceps na corda (bi-set)","3x10-12"]]},
   inferior:{nome:"Inferior + core", foco:"Pernas, glúteo e abdômen (extra, opcional)", dia:5, extra:true, ex:[
     ["Levantamento terra","3x6"],["Afundo com halteres","3x10"],["Cadeira flexora","3x10"],
     ["Elevação pélvica","3x8-10"],["Panturrilha sentado","4x10-12"],["Abdominal na polia","3x10-12"]]},
@@ -572,7 +572,14 @@ const PLAN_ANT={
   inferior:[["Levantamento terra","3x5"],["Agachamento búlgaro","3x8-10"],["Cadeira flexora","3x12"],
     ["Elevação pélvica","3x10"],["Panturrilha sentado","4x15"],["Abdominal infra","3x12-15"]]
 };
-function planoDe(sk,iso){const p=PLAN[sk];return p&&iso<CICLO_INI&&PLAN_ANT[sk]?{...p,ex:PLAN_ANT[sk]}:p}
+// Desde 04/12/2026: máquina assistida (contrapeso) e bi-set de quinta separado. Antes disso valem os nomes antigos.
+const ASSIST_INI="2026-12-04",ASSIST_ANT={"Barra supinada na máquina assistida":"Barra fixa supinada (ou puxada supinada)","Mergulho na máquina assistida":"Paralelas (mergulho)"};
+// Na máquina assistida o peso ajuda: menos peso = mais difícil = evolução
+const ASSIST=new Set(Object.keys(ASSIST_ANT));
+function planoDe(sk,iso){const p=PLAN[sk];if(!p)return p;if(iso<CICLO_INI&&PLAN_ANT[sk])return {...p,ex:PLAN_ANT[sk]};
+  if(iso>=ASSIST_INI)return p;
+  const ex=[];p.ex.forEach(([n,r])=>{if(n==="Tríceps na corda (bi-set)")return;ex.push([n==="Rosca direta (bi-set)"?"Rosca direta + tríceps na corda":ASSIST_ANT[n]||n,r])});
+  return {...p,ex}}
 const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 // Academia de segunda a quinta (desde 30/11/2026). Até 29/11 a sexta também era dia de treino.
 const SEXTA_ATE="2026-11-29";
@@ -607,6 +614,7 @@ const HOW={
 "Elevação lateral na polia":["Polia baixa, cabo passando pela frente do corpo, um braço por vez.","Suba o braço para o lado até a altura do ombro, cotovelo levemente dobrado.","Desça em 2 s, sem deixar o peso encostar."],
 "Crossover na polia":["Polias no alto, um passo à frente, tronco levemente inclinado.","Traga as mãos à frente do quadril num arco, contraia o peito 1 s.","Volte abrindo devagar até a linha dos ombros."],
 "Tríceps testa":["Deitado, barra W acima do peito, braços na vertical.","Dobre só os cotovelos, levando a barra até perto da testa.","Estenda sem abrir os cotovelos para os lados."],
+"Barra supinada na máquina assistida":["Ajuste o peso da assistência e apoie os joelhos na plataforma.","Palmas viradas para você. Leve o peito em direção à barra.","Mais peso = mais ajuda. Comece com um peso que dê 8 a 10 reps.","Fez o topo da faixa em todas as séries? Tire 1 placa."],
 "Barra fixa supinada (ou puxada supinada)":["Pegada supinada (palmas para você) na largura dos ombros.","Puxe as escápulas para baixo e leve o peito em direção à barra.","Desça controlando até quase estender os braços. Sem conseguir 8? Use a puxada."],
 "Remada unilateral com halter":["Joelho e mão de um lado apoiados no banco, coluna reta.","Puxe o halter em direção ao quadril, cotovelo rente ao corpo.","Desça alongando as costas. Todas de um lado, depois troque."],
 "Crucifixo inverso no peck deck":["Sente de frente para o encosto, pegadas na altura dos ombros.","Abra os braços para trás juntando as escápulas, segure 1 s.","Volte devagar. Carga leve, foco no ombro de trás."],
@@ -615,6 +623,8 @@ const HOW={
 "Stiff com halteres":["Halteres à frente das coxas, joelhos levemente dobrados e fixos.","Leve o quadril para trás descendo os halteres rente às pernas, coluna reta.","Pare ao sentir o posterior alongar e suba contraindo o glúteo."],
 "Panturrilha no leg press":["Ponta dos pés na borda de baixo da plataforma, joelhos quase estendidos.","Desça o calcanhar ao máximo e segure 1 s.","Empurre até a ponta dos pés e segure 1 s no topo."],
 "Puxada alta pegada aberta":["Pegada pronada bem aberta, coxas presas no apoio.","Puxe a barra até a parte de cima do peito, cotovelos para baixo.","Volte até estender os braços, sem soltar de vez."],
+"Rosca direta (bi-set)":["Bi-set: faça a rosca e, sem descanso, o tríceps na corda.","Cotovelos parados, suba sem balançar o tronco.","Anote a carga e as reps da rosca aqui."],
+"Tríceps na corda (bi-set)":["Logo depois da rosca, sem descanso.","Cotovelos colados, abra as mãos no final.","Descanse só depois do tríceps."],
 "Rosca direta + tríceps na corda":["Bi-set: faça a rosca e, sem descanso, o tríceps.","Rosca: cotovelos parados, suba sem balançar o tronco.","Tríceps na corda: cotovelos colados, abra as mãos no final."],
 "Afundo com halteres":["Em pé com um halter em cada mão, dê um passo largo à frente.","Desça até o joelho de trás quase tocar o chão, tronco reto.","Volte empurrando com o calcanhar da frente. Alterne as pernas."],
 "Abdominal na polia":["Ajoelhado de frente para a polia alta, corda atrás da cabeça.","Enrole o tronco levando os cotovelos em direção aos joelhos.","Volte devagar sem sentar sobre os calcanhares. O quadril fica parado."],
@@ -640,6 +650,7 @@ const HOW={
 "Remada cavalinho":["Peito apoiado (se houver) ou tronco inclinado com coluna reta.","Puxe a pegada até o abdômen levando os cotovelos para trás.","Estenda os braços controlando."],
 "Desenvolvimento militar":["Em pé, barra na altura da clavícula, abdômen e glúteo contraídos.","Empurre a barra para cima passando rente ao rosto.","No topo, a cabeça passa por baixo da barra. Não arqueie a lombar."],
 "Puxada pegada neutra":["Pegada com palmas viradas uma para a outra.","Puxe até o queixo, peito aberto, cotovelos para baixo.","Volte até estender os braços, sem soltar de vez."],
+"Mergulho na máquina assistida":["Ajuste o peso da assistência e apoie os joelhos na plataforma.","Desça até os ombros ficarem na altura dos cotovelos. Suba empurrando.","Mais peso = mais ajuda. Comece com um peso que dê 8 a 10 reps.","Fez o topo da faixa em todas as séries? Tire 1 placa."],
 "Paralelas (mergulho)":["Braços estendidos, tronco levemente inclinado à frente.","Desça até os ombros ficarem na altura dos cotovelos.","Suba empurrando. Sem conseguir 8? Use a máquina assistida."],
 "Rosca alternada + tríceps francês":["Bi-set: faça a rosca e, sem descanso, o tríceps francês.","Rosca: cotovelo parado, gire a palma para cima ao subir.","Francês: halter atrás da cabeça, cotovelos apontando para cima, estenda os braços."],
 "Levantamento terra":["Barra sobre o meio do pé, canelas perto da barra.","Coluna neutra, peito aberto, puxe a barra rente às pernas empurrando o chão.","Termine em pé contraindo o glúteo. Desça pelo mesmo caminho. Se arredondar a lombar, reduza a carga."],
@@ -1052,8 +1063,8 @@ function vHoje(){
       const v=salvo?.ex?.find(e=>e.nome===nome)?.sets?.[k]||{};
       const lv=last?.ex.sets[k]||{};
       return `<label class="rp"><span>${k+1}ª série</span><input id="rp-${i}-${k}" inputmode="numeric" placeholder="${esc(lv.reps??"–")}" value="${esc(dr[`rp-${i}-${k}`]??v.reps??"")}" aria-label="${esc(nome)} série ${k+1} repetições"></label>`}).join("");
-    const lastTxt=last?esc(`Última (${fmtData(last.d)}): ${kgLast??"-"} kg × ${last.ex.sets.filter(s=>s.reps).map(s=>s.reps).join(", ")||"-"} reps`):"";
-    return `<div class="ex${feito?" feito":""}" id="ex-${i}"><div class="exhead"><b>${esc(nome)}</b><span class="row" style="gap:6px"><span class="chip">${reps.replace("x","×")}</span><button class="restb" data-rest="${descansoPadrao(reps)}" data-nome="${esc(nome)}">Descanso ${fmtT(descansoPadrao(reps))}</button><button class="doneb" data-done="${i}" aria-pressed="${feito}">${feito?"✓ Feito":"Concluir"}</button></span></div><div class="exsum small muted" id="exsum-${i}"></div>${lastTxt?`<div class="small muted">${lastTxt}</div>`:""}${howHtml(nome)}<div class="exrow">${corpo&&kgVal===""?`<div class="kgf bw"><span class="bwt">Peso do corpo</span><button class="linkb" data-addkg="${i}">${P.casa||sk==="casa"?"+ mochila":"+ carga extra"}</button><span hidden><input id="kg-${i}" inputmode="decimal" value="" placeholder="0" aria-label="${esc(nome)} peso extra na mochila em kg"><em>kg</em></span></div>`:`<label class="kgf">${corpo||nome==="Rosca com mochila"?"Mochila":"Carga"}<span><input id="kg-${i}" inputmode="decimal" value="${esc(kgVal)}" placeholder="–" aria-label="${esc(nome)} carga em kg"><em>kg</em></span></label>`}<div class="reps">${sets}</div></div></div>`;
+    const lastTxt=last?esc(`Última (${fmtData(last.d)}): ${ASSIST.has(nome)?"ajuda ":""}${kgLast??"-"} kg × ${last.ex.sets.filter(s=>s.reps).map(s=>s.reps).join(", ")||"-"} reps`):"";
+    return `<div class="ex${feito?" feito":""}" id="ex-${i}"><div class="exhead"><b>${esc(nome)}</b><span class="row" style="gap:6px"><span class="chip">${reps.replace("x","×")}</span><button class="restb" data-rest="${descansoPadrao(reps)}" data-nome="${esc(nome)}">Descanso ${fmtT(descansoPadrao(reps))}</button><button class="doneb" data-done="${i}" aria-pressed="${feito}">${feito?"✓ Feito":"Concluir"}</button></span></div><div class="exsum small muted" id="exsum-${i}"></div>${lastTxt?`<div class="small muted">${lastTxt}</div>`:""}${ASSIST.has(nome)?`<div class="small muted">Menos ajuda = mais força. Baixou o peso? Ganha pontos.</div>`:""}${howHtml(nome)}<div class="exrow">${corpo&&kgVal===""?`<div class="kgf bw"><span class="bwt">Peso do corpo</span><button class="linkb" data-addkg="${i}">${P.casa||sk==="casa"?"+ mochila":"+ carga extra"}</button><span hidden><input id="kg-${i}" inputmode="decimal" value="" placeholder="0" aria-label="${esc(nome)} peso extra na mochila em kg"><em>kg</em></span></div>`:`<label class="kgf">${ASSIST.has(nome)?"Ajuda":corpo||nome==="Rosca com mochila"?"Mochila":"Carga"}<span><input id="kg-${i}" inputmode="decimal" value="${esc(kgVal)}" placeholder="–" aria-label="${esc(nome)} ${ASSIST.has(nome)?"peso da assistência":"carga"} em kg"><em>kg</em></span></label>`}<div class="reps">${sets}</div></div></div>`;
   }).join("");
 
   const M=metas(profileVivo()),T=totaisDia(iso);
@@ -1340,12 +1351,18 @@ function registrosDia(iso){
   if(regCache)regCache[iso]=r;return r;
 }
 function melhorKg(e){return Math.max(0,...e.sets.map(s=>+s.kg||0))}
+// máquina assistida: a melhor carga é a MENOR ajuda (0 = sem ajuda); null se não anotou
+function menorAjuda(e){const v=e.sets.map(s=>s.kg).filter(k=>k!=null&&k!==""&&!isNaN(+k)).map(Number);return v.length?Math.min(...v):null}
 // melhor série: a de maior carga e, nessa carga, a de mais repetições
-function melhorSerie(e){return e.sets.reduce((a,s)=>!a||(+s.kg||0)>(+a.kg||0)||((+s.kg||0)===(+a.kg||0)&&s.reps>a.reps)?s:a,null)}
+function melhorSerie(e){if(ASSIST.has(e.nome))return e.sets.reduce((a,s)=>!a||(+s.kg||0)<(+a.kg||0)||((+s.kg||0)===(+a.kg||0)&&s.reps>a.reps)?s:a,null);
+  return e.sets.reduce((a,s)=>!a||(+s.kg||0)>(+a.kg||0)||((+s.kg||0)===(+a.kg||0)&&s.reps>a.reps)?s:a,null)}
 // exercícios em que a carga subiu em relação à última vez que foram feitos
 function aumentosDia(iso){
   const ds=Object.keys(S.days).filter(d=>d<iso).sort().reverse(),out=[];
-  registrosDia(iso).forEach(e=>{const k=melhorKg(e);if(!k)return;
+  registrosDia(iso).forEach(e=>{if(ASSIST.has(e.nome)){const k=menorAjuda(e);if(k==null)return;
+      for(const d of ds){const a=registrosDia(d).find(x=>x.nome===e.nome);if(!a)continue;const ka=menorAjuda(a);if(ka==null)continue;if(k<ka)out.push({nome:e.nome,de:ka,para:k,ajuda:true});break}
+      return}
+    const k=melhorKg(e);if(!k)return;
     for(const d of ds){const a=registrosDia(d).find(x=>x.nome===e.nome);if(!a)continue;const ka=melhorKg(a);if(!ka)continue;if(k>ka)out.push({nome:e.nome,de:ka,para:k});break}});
   return out;
 }
@@ -1375,7 +1392,7 @@ function cardCalendario(){
   if(S.calDia&&S.calDia.slice(0,7)===mes){const d=S.calDia,st=statusDia(d,hoje,ini),ex=registrosDia(d),up=aumentosDia(d);
     const pd=pontosDia(d,hoje,ini).total;
     det=`<div class="caldia"><div class="row between"><b>${DIAS_LONGO[wd(d)]} · ${fmtData(d)}</b>${pd?`<b class="${pd>0?"subiu":"neg"}">${pd>0?"+":"−"}${Math.abs(pd)} pontos</b>`:""}</div>${
-      ex.length?`<span>${esc(nomeSessaoDia(d))} · ${ex.length} ${ex.length===1?"exercício":"exercícios"} · ${ex.reduce((a,e)=>a+e.sets.length,0)} séries</span>${up.map(u=>`<span class="subiu">↑ ${esc(u.nome)}: ${kgTxt(u.de)} → ${kgTxt(u.para)} kg</span>`).join("")}`
+      ex.length?`<span>${esc(nomeSessaoDia(d))} · ${ex.length} ${ex.length===1?"exercício":"exercícios"} · ${ex.reduce((a,e)=>a+e.sets.length,0)} séries</span>${up.map(u=>`<span class="subiu">↑ ${esc(u.nome)}: ${u.ajuda?"ajuda ":""}${kgTxt(u.de)} → ${kgTxt(u.para)} kg</span>`).join("")}`
       :st==="miss"?`<span>Faltou: nenhuma série registrada no ${esc(PLAN[sessaoDoDia(d)]?.nome||"treino")}.</span>`:`<span class="muted">Sem treino registrado.</span>`}
       <div><button class="ghost" id="calAbrir">Abrir este dia</button></div></div>`}
   return `<section class="card" id="cardCal">
@@ -1391,11 +1408,11 @@ function cardCalendario(){
 function cardResumoMes(mes){
   const hoje=hojeISO(),dias=diasDoMes(mes).filter(d=>d<=hoje),c=contaMes(mes),parcial=mes===hoje.slice(0,7);
   const por={};dias.forEach(d=>registrosDia(d).forEach(e=>{(por[e.nome]=por[e.nome]||[]).push({d,b:melhorSerie(e),tot:e.sets.reduce((a,s)=>a+s.reps,0)})}));
-  const fmt=b=>b?(+b.kg?`${kgTxt(b.kg)} kg × ${esc(b.reps)}`:`${esc(b.reps)} reps`):"-";
-  const linhas=Object.entries(por).map(([nome,v])=>{const a=v[0],z=v.at(-1),dk=(+z.b.kg||0)-(+a.b.kg||0),dr=z.b.reps-a.b.reps;
-    const mud=v.length<2?`<span class="mud muted">1 vez no mês</span>`:dk>0?`<span class="mud subiu">↑ +${kgTxt(dk)} kg</span>`:dk<0?`<span class="mud">${kgTxt(dk)} kg</span>`:dr>0?`<span class="mud subiu">↑ +${dr} reps</span>`:dr<0?`<span class="mud">${dr} reps</span>`:`<span class="mud muted">igual</span>`;
+  const fmt=(b,as)=>b?(as&&b.kg!=null&&b.kg!==""?`ajuda ${kgTxt(+b.kg)} kg × ${esc(b.reps)}`:+b.kg?`${kgTxt(b.kg)} kg × ${esc(b.reps)}`:`${esc(b.reps)} reps`):"-";
+  const linhas=Object.entries(por).map(([nome,v])=>{const a=v[0],z=v.at(-1),as=ASSIST.has(nome),dk=((+z.b.kg||0)-(+a.b.kg||0))*(as?-1:1),dr=z.b.reps-a.b.reps;
+    const mud=v.length<2?`<span class="mud muted">1 vez no mês</span>`:as&&dk>0?`<span class="mud subiu">↑ −${kgTxt(dk)} kg de ajuda</span>`:as&&dk<0?`<span class="mud">+${kgTxt(-dk)} kg de ajuda</span>`:dk>0?`<span class="mud subiu">↑ +${kgTxt(dk)} kg</span>`:dk<0?`<span class="mud">${kgTxt(dk)} kg</span>`:dr>0?`<span class="mud subiu">↑ +${dr} reps</span>`:dr<0?`<span class="mud">${dr} reps</span>`:`<span class="mud muted">igual</span>`;
     const ev=v.length>1&&(dk>0||(dk===0&&dr>0));
-    return {nome,dk,dr,ev,html:`<tr><td>${esc(nome)}<small>${v.length}× no mês</small></td><td class="r">${v.length<2?fmt(z.b):`${fmt(a.b)} → ${fmt(z.b)}`}${mud}</td></tr>`}});
+    return {nome,dk,dr,ev,html:`<tr><td>${esc(nome)}<small>${v.length}× no mês</small></td><td class="r">${v.length<2?fmt(z.b,as):`${fmt(a.b,as)} → ${fmt(z.b,as)}`}${mud}</td></tr>`}});
   linhas.sort((x,y)=>y.dk-x.dk||y.dr-x.dr);
   const ev=linhas.filter(l=>l.ev),resto=linhas.filter(l=>!l.ev);
   const tab=ls=>`<div class="tablewrap"><table class="resumo">${ls.map(l=>l.html).join("")}</table></div>`;
@@ -1407,7 +1424,8 @@ function cardResumoMes(mes){
     :`<p class="empty">Nenhuma série registrada em ${nomeMes(mes).split(" ")[0]}.</p>`}
   </section>`;
 }
-// Pontos: treino de seg a qui +10, treino extra de sexta a domingo +5, cada exercício com carga maior +5, falta −10
+// Pontos: treino de seg a qui +10, treino extra de sexta a domingo +5, cada exercício com carga maior +5
+// (na máquina assistida: ajuda menor +5), falta −10
 const PTS={treino:10,extra:5,carga:5,falta:-10};
 function pontosDia(iso,hoje,ini){const st=statusDia(iso,hoje,ini),fds=!diaTreino(iso),r={treino:0,extra:0,carga:0,falta:0};
   if(st==="ok"||st==="up"){if(fds)r.extra=PTS.extra;else r.treino=PTS.treino;r.carga=aumentosDia(iso).length*PTS.carga}
