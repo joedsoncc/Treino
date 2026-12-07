@@ -1051,7 +1051,7 @@ function vHoje(){
     const sets=Array.from({length:nSets(reps)},(_,k)=>{
       const v=salvo?.ex?.find(e=>e.nome===nome)?.sets?.[k]||{};
       const lv=last?.ex.sets[k]||{};
-      return `<label class="rp"><span>${k+1}ª série</span><input id="rp-${i}-${k}" inputmode="numeric" placeholder="${esc(lv.reps??"–")}" value="${esc(dr[`rp-${i}-${k}`]??v.reps??"")}" aria-label="${esc(nome)} série ${k+1} repetições"></label>`}).join("");
+      return `<label class="rp"><span>${k+1}ª série</span><input id="rp-${i}-${k}" inputmode="numeric" enterkeyhint="next" placeholder="${esc(lv.reps??"–")}" value="${esc(dr[`rp-${i}-${k}`]??v.reps??"")}" aria-label="${esc(nome)} série ${k+1} repetições"></label>`}).join("");
     const lastTxt=last?esc(`Última (${fmtData(last.d)}): ${kgLast??"-"} kg × ${last.ex.sets.filter(s=>s.reps).map(s=>s.reps).join(", ")||"-"} reps`):"";
     return `<div class="ex${feito?" feito":""}" id="ex-${i}"><div class="exhead"><b>${esc(nome)}</b><span class="row" style="gap:6px"><span class="chip">${reps.replace("x","×")}</span><button class="restb" data-rest="${descansoPadrao(reps)}" data-nome="${esc(nome)}">Descanso ${fmtT(descansoPadrao(reps))}</button><button class="doneb" data-done="${i}" aria-pressed="${feito}">${feito?"✓ Feito":"Concluir"}</button></span></div><div class="exsum small muted" id="exsum-${i}"></div>${lastTxt?`<div class="small muted">${lastTxt}</div>`:""}${howHtml(nome)}<div class="exrow">${corpo&&kgVal===""?`<div class="kgf bw"><span class="bwt">Peso do corpo</span><button class="linkb" data-addkg="${i}">${P.casa||sk==="casa"?"+ mochila":"+ carga extra"}</button><span hidden><input id="kg-${i}" inputmode="decimal" value="" placeholder="0" aria-label="${esc(nome)} peso extra na mochila em kg"><em>kg</em></span></div>`:`<label class="kgf">${corpo||nome==="Rosca com mochila"?"Mochila":"Carga"}<span><input id="kg-${i}" inputmode="decimal" value="${esc(kgVal)}" placeholder="–" aria-label="${esc(nome)} carga em kg"><em>kg</em></span></label>`}<div class="reps">${sets}</div></div></div>`;
   }).join("");
@@ -1085,7 +1085,7 @@ function vHoje(){
   <details class="sec" id="secTreino" ${treinoAberto?"open":""}>
     <summary><h2>Treino <small>${P.nome} · ${P.ex.length} exercícios</small></h2>${salvo?`<span class="done-tag">✓ Salvo</span>`:""}</summary>
     <div class="secbody">
-      <div class="row between"><p class="note" style="margin:0;flex:1;min-width:200px">Anote as repetições de cada série e toque em "Descanso". Bateu o topo da faixa em todas? Suba 2,5 kg.</p>
+      <div class="row between"><p class="note" style="margin:0;flex:1;min-width:200px">Anote as repetições de cada série e toque em "Próximo" no teclado: o descanso começa sozinho. Bateu o topo da faixa em todas? Suba 2,5 kg.</p>
         <label>Trocar treino<select id="sess">${Object.keys(PLAN).map(k=>`<option value="${k}" ${k===sk?"selected":""}>${rotuloSessao(k)} · ${PLAN[k].nome}</option>`).join("")}</select></label></div>
       ${casaHint}
       ${salvo?"":`<div class="row"><button class="btn" id="iniciarTreino">${WK.start?"Treino em andamento":"Iniciar treino"}</button></div>`}
@@ -1127,6 +1127,14 @@ function vHoje(){
 
   bindAvisoResumo();bindAvisoFisico();bindSugestao();
   verPts.onclick=()=>{S.calMes=null;S.calDia=null;S.tab="progresso";document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab==="progresso"));render();document.getElementById("cardCal")?.scrollIntoView({block:"start"})};
+  // Preencheu a série e apertou "Próximo" no teclado: começa o descanso e vai para a próxima série
+  let ultDesc="";
+  const descSerie=t=>{const m=/^rp-(\d+)-(\d+)$/.exec(t.id);if(!m||!ehHoje||!t.value.trim())return;
+    const chave=t.id+"="+t.value.trim();if(chave===ultDesc)return;ultDesc=chave;
+    const b=document.querySelector(`#ex-${m[1]} .restb`);startRest(b?+b.dataset.rest:descansoPadrao(P.ex[+m[1]][1]))};
+  secTreino.onkeydown=e=>{const t=e.target;if(e.key!=="Enter"||!/^rp-/.test(t.id))return;e.preventDefault();descSerie(t);
+    const nx=document.getElementById(t.id.replace(/-(\d+)$/,(_,k)=>"-"+(+k+1)));if(nx)nx.focus();else t.blur()};
+  secTreino.onchange=e=>{const t=e.target;if(/^rp-/.test(t.id)&&!(WK.restEnd>Date.now()))descSerie(t)};
   secTreino.ontoggle=()=>{S.open.treino=secTreino.open};secAlim.ontoggle=()=>{S.open.alim=secAlim.open};
   secTreino.oninput=e=>{const t=e.target;if(/^(kg-|rp-|obs)/.test(t.id)){(S.draft[dk]||(S.draft[dk]={...dr}))[t.id]=t.value;salvarRascunho(iso,sk,dk);if(!WK.start&&ehHoje&&!salvo)wkStart();
     const m=t.id.match(/^(?:kg|rp)-(\d+)/);if(m)exAtual=+m[1];clearTimeout(RS.nt);RS.nt=setTimeout(notif,800)}};
