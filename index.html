@@ -1392,7 +1392,7 @@ function contaMes(mes){const hoje=hojeISO(),ini=inicioRegistros(),c={ok:0,up:0,m
   diasDoMes(mes).forEach(d=>{const st=statusDia(d,hoje,ini);if(st==="ok"||st==="up")c.ok++;if(st==="up")c.up++;if(st==="miss")c.miss++});return c}
 function cardCalendario(){
   const hoje=hojeISO(),mesHoje=hoje.slice(0,7),mes=S.calMes&&S.calMes<=mesHoje?S.calMes:mesHoje,ini=inicioRegistros();
-  const dias=diasDoMes(mes),off=(wd(dias[0])+6)%7,c=contaMes(mes);
+  const dias=diasDoMes(mes),off=wd(dias[0]),c=contaMes(mes);
   const rot={ok:"treinou",up:"treinou e aumentou a carga",miss:"faltou",fut:"",["" ]:"sem treino planejado"};
   const cells=dias.map(d=>{const st=statusDia(d,hoje,ini);
     return `<button class="${st}${d===hoje?" today":""}${d===S.calDia?" sel":""}" data-cal="${d}" aria-label="${DIAS[wd(d)]} ${fmtData(d)}${rot[st]?": "+rot[st]:""}">${+d.slice(8)}${st==="up"?'<i aria-hidden="true">↑</i>':""}</button>`}).join("");
@@ -1407,7 +1407,7 @@ function cardCalendario(){
     <div class="row between"><h2>Calendário</h2><div class="calnav"><button id="calAnt" aria-label="Mês anterior">‹</button><b>${cap(nomeMes(mes))}</b><button id="calProx" aria-label="Próximo mês" ${mes>=mesHoje?"disabled":""}>›</button></div></div>
     <div class="calnum"><div><b>${c.ok}</b><small>${c.ok===1?"dia de treino":"dias de treino"}</small></div><div><b>${c.miss}</b><small>${c.miss===1?"falta":"faltas"}</small></div><div><b>${c.up}</b><small>${c.up===1?"dia com carga maior":"dias com carga maior"}</small></div></div>
     ${pontosHtml(mes)}
-    <div class="cal">${["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>`<span class="wh">${x}</span>`).join("")}${'<span></span>'.repeat(off)}${cells}</div>
+    <div class="cal">${["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(x=>`<span class="wh">${x}</span>`).join("")}${'<span></span>'.repeat(off)}${cells}</div>
     <div class="calleg"><span><em class="ok"></em>Treinou</span><span><em class="up"></em>↑ Carga maior</span><span><em class="miss"></em>Faltou</span><span><em></em>Descanso</span></div>
     ${det}
   </section>`;
@@ -1520,8 +1520,9 @@ function recordeTreino(){
 function bateuProt(iso){const M=metas(profileVivo());return totaisDia(iso).p>=M.prot*0.9}
 function seqProt(){let d=hojeISO(),n=0;if(!bateuProt(d))d=addDias(d,-1);for(let i=0;i<400&&bateuProt(d);i++){n++;d=addDias(d,-1)}return n}
 function cardStreak(){
-  const hoje=hojeISO(),w=wd(hoje),seg=addDias(hoje,-((w+6)%7));
-  const dots=[0,1,2,3].map(i=>{const d=addDias(seg,i);return `<span class="${treinou(d)?"on":""} ${d===hoje?"today":""}" title="${fmtData(d)}">${DIAS[i+1]}</span>`}).join("");
+  // Semana começa no domingo: no domingo já mostra a semana que começa
+  const hoje=hojeISO(),dom=addDias(hoje,-wd(hoje));
+  const dots=[0,1,2,3].map(i=>{const d=addDias(dom,i+1);return `<span class="${treinou(d)?"on":""} ${d===hoje?"today":""}" title="${fmtData(d)}">${DIAS[i+1]}</span>`}).join("");
   const st=seqTreino(),rec=Math.max(recordeTreino(),st),sp=seqProt();
   return `<section class="card">
     <div class="row between"><h2>Sequência</h2><div class="week" aria-label="Treinos desta semana">${dots}</div></div>
