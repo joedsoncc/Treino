@@ -134,7 +134,7 @@ details.sec>summary h2 small{font-family:var(--body);font-size:13px;text-transfo
 .ex.feito>:not(.exhead):not(.exsum):not(.exsug){display:none}
 .exsug{display:none}.ex.feito .exsug{display:block}
 .sug{border-left:4px solid var(--muted);background:var(--surface-2);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:4px}
-.sug.subir{border-color:var(--ok)}.sug.baixar{border-color:var(--warn)}
+.sug.subir{border-color:var(--ok)}.sugprox{font-weight:600;color:var(--ok)}.sugprox.baixa{color:var(--warn)}.sug.baixar{border-color:var(--warn)}
 .rpt{font-size:11px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;min-height:14px}
 .exsum{display:none;font-variant-numeric:tabular-nums}.ex.feito .exsum{display:block}
 .ex.feito .exhead b{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
@@ -1027,6 +1027,9 @@ function sugestaoEx({nome,reps,kg,rs,tempos,corpo,iso}){
   else if(feitas[0]<f.lo)c={t:"baixar",x:as?`A 1ª série ficou abaixo de ${f.lo}${u}. Na próxima, aumente a ajuda para ${kgTxt((temKg?kn:0)+5)} kg.`
       :temKg&&!corpo&&kn>2.5?`A 1ª série ficou abaixo de ${f.lo}${u}. Na próxima, baixe para ${kgTxt(kn-2.5)} kg.`:`A 1ª série ficou abaixo de ${f.lo}${u}. Vá com calma na próxima.`};
   else c={t:"manter",x:`Mantenha ${temKg?(as?"a ajuda em ":"")+kgTxt(kn)+" kg":"a carga"} e tente +1 rep por série.`};
+  // peso para o próximo treino (vem preenchido no campo de carga)
+  if(temKg){const nk=c.t==="subir"?(as?(kn>5?kn-5:null):kn+2.5):c.t==="baixar"?(as?kn+5:corpo?null:kn>2.5?kn-2.5:null):null;if(nk!=null)c.kg=nk}
+  else if(as&&c.t==="baixar")c.kg=5;
   const exec=[];
   if(feitas.length>1&&(feitas[0]-feitas.at(-1))/feitas[0]>=0.3)exec.push(`As reps caíram muito (${feitas[0]} → ${feitas.at(-1)}). Descanse o tempo todo entre as séries.`);
   // segundos por repetição (o tempo da série inclui anotar, então é uma conta generosa)
@@ -1096,14 +1099,15 @@ function vHoje(){
     const sv=salvo?.ex?.find(e=>e.nome===nome);
     const kgSalvo=sv?.sets?.find(x=>x.kg!=null)?.kg, kgLast=last?.ex.sets.find(x=>x.kg!=null)?.kg;
     const corpo=(!!(P.casa||sk==="casa")||CORPO.has(nome))&&nome!=="Rosca com mochila"; // sem equipamento: sem carga, peso extra opcional
-    const kgVal=String(dr[`kg-${i}`]??kgSalvo??(corpo?"":kgLast)??"");
+    const kgSug=last?.ex?.prox!=null&&!salvo?+last.ex.prox:null; // peso sugerido ao concluir o exercício da última vez
+    const kgVal=String(dr[`kg-${i}`]??kgSalvo??(corpo?"":kgSug??kgLast)??"");
     const feito=(dr[`done-${i}`]??(sv?.feito?"1":""))==="1";
     const sets=Array.from({length:nSets(reps)},(_,k)=>{
       const v=salvo?.ex?.find(e=>e.nome===nome)?.sets?.[k]||{};
       const lv=last?.ex.sets[k]||{};
       return `<label class="rp"><span>${k+1}ª série</span><input id="rp-${i}-${k}" inputmode="numeric" enterkeyhint="next" placeholder="${esc(lv.reps??"–")}" value="${esc(dr[`rp-${i}-${k}`]??v.reps??"")}" aria-label="${esc(nome)} série ${k+1} repetições"><small class="rpt" id="rpt-${i}-${k}"></small></label>`}).join("");
     const lastTxt=last?esc(`Última (${fmtData(last.d)}): ${ASSIST.has(nome)?"ajuda ":""}${kgLast??"-"} kg × ${last.ex.sets.filter(s=>s.reps).map(s=>s.reps).join(", ")||"-"} reps`):"";
-    return `<div class="ex${feito?" feito":""}" id="ex-${i}"><div class="exhead"><b>${esc(nome)}</b><span class="row" style="gap:6px"><span class="chip">${reps.replace("x","×")}</span><button class="restb" data-rest="${descansoPadrao(reps)}" data-nome="${esc(nome)}">Descanso ${fmtT(descansoPadrao(reps))}</button><button class="doneb" data-done="${i}" aria-pressed="${feito}">${feito?"✓ Feito":"Concluir"}</button></span></div><div class="exsum small muted" id="exsum-${i}"></div><div class="exsug" id="exsug-${i}"></div>${lastTxt?`<div class="small muted">${lastTxt}</div>`:""}${ASSIST.has(nome)?`<div class="small muted">Menos ajuda = mais força. Baixou o peso? Ganha pontos.</div>`:""}${howHtml(nome)}<div class="exrow">${corpo&&kgVal===""?`<div class="kgf bw"><span class="bwt">Peso do corpo</span><button class="linkb" data-addkg="${i}">${P.casa||sk==="casa"?"+ mochila":"+ carga extra"}</button><span hidden><input id="kg-${i}" inputmode="decimal" value="" placeholder="0" aria-label="${esc(nome)} peso extra na mochila em kg"><em>kg</em></span></div>`:`<label class="kgf">${ASSIST.has(nome)?"Ajuda":corpo||nome==="Rosca com mochila"?"Mochila":"Carga"}<span><input id="kg-${i}" inputmode="decimal" value="${esc(kgVal)}" placeholder="–" aria-label="${esc(nome)} ${ASSIST.has(nome)?"peso da assistência":"carga"} em kg"><em>kg</em></span></label>`}<div class="reps">${sets}</div></div></div>`;
+    return `<div class="ex${feito?" feito":""}" id="ex-${i}"><div class="exhead"><b>${esc(nome)}</b><span class="row" style="gap:6px"><span class="chip">${reps.replace("x","×")}</span><button class="restb" data-rest="${descansoPadrao(reps)}" data-nome="${esc(nome)}">Descanso ${fmtT(descansoPadrao(reps))}</button><button class="doneb" data-done="${i}" aria-pressed="${feito}">${feito?"✓ Feito":"Concluir"}</button></span></div><div class="exsum small muted" id="exsum-${i}"></div><div class="exsug" id="exsug-${i}"></div>${lastTxt?`<div class="small muted">${lastTxt}</div>`:""}${kgSug!=null&&kgSug!==+kgLast?`<div class="small sugprox${kgSug<+kgLast!==ASSIST.has(nome)?" baixa":""}">${kgSug<+kgLast!==ASSIST.has(nome)?"⬇️":"⬆️"} ${ASSIST.has(nome)?"Ajuda sugerida":"Peso sugerido"} hoje: <b>${kgTxt(kgSug)} kg</b></div>`:""}${ASSIST.has(nome)?`<div class="small muted">Menos ajuda = mais força. Baixou o peso? Ganha pontos.</div>`:""}${howHtml(nome)}<div class="exrow">${corpo&&kgVal===""?`<div class="kgf bw"><span class="bwt">Peso do corpo</span><button class="linkb" data-addkg="${i}">${P.casa||sk==="casa"?"+ mochila":"+ carga extra"}</button><span hidden><input id="kg-${i}" inputmode="decimal" value="" placeholder="0" aria-label="${esc(nome)} peso extra na mochila em kg"><em>kg</em></span></div>`:`<label class="kgf">${ASSIST.has(nome)?"Ajuda":corpo||nome==="Rosca com mochila"?"Mochila":"Carga"}<span><input id="kg-${i}" inputmode="decimal" value="${esc(kgVal)}" placeholder="–" aria-label="${esc(nome)} ${ASSIST.has(nome)?"peso da assistência":"carga"} em kg"><em>kg</em></span></label>`}<div class="reps">${sets}</div></div></div>`;
   }).join("");
 
   const M=metas(profileVivo()),T=totaisDia(iso);
@@ -1222,6 +1226,8 @@ function vHoje(){
     const vazio=ex.every(e=>!e.feito&&e.sets.every(s=>s.reps==null))&&!obs.value.trim();
     if(vazio&&!salvo){if(WK.start){wkEnd();toast("Treino finalizado sem anotações")}else toast("Anote pelo menos uma série antes de salvar");return}
     ex.forEach(e=>e.sets.forEach(s=>{if(s.reps==null)s.kg=null})); // série sem repetições não vira referência de carga
+    // peso sugerido para o próximo treino deste exercício
+    ex.forEach((e,i)=>{const sg=sugestaoEx({nome:e.nome,reps:P.ex[i][1],kg:e.sets.find(x=>x.kg!=null)?.kg,rs:e.sets.map(x=>x.reps||0),tempos:[],corpo:!!document.querySelector(`#ex-${i} .bw`),iso});if(sg?.c.kg!=null)e.prox=sg.c.kg});
     const d=getDay(iso);d.treino={sessao:sk,ex,obs:obs.value.trim()};delete d.rascunho;S.sessao=null;delete S.draft[dk];draftLsSave();clearTimeout(RS.t);S.open.treino=false;
     saveDay(iso);if(WK.start){const min=Math.round((Date.now()-WK.start)/60000);wkEnd();toast(`Treino salvo · ${min} min`)}else toast("Treino salvo");render();
   };
