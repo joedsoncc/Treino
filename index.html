@@ -107,6 +107,8 @@ details.how .tip{color:var(--muted);font-size:13px;margin-top:4px}
 .picks input{flex:1}
 .jantar{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:14px}
 .supl{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.mrow .nm{grid-column:1/-1;display:flex;gap:8px;align-items:flex-end}.mrow .nm label{flex:1}.mrow label{min-width:0}.mrow input{width:100%;min-width:0;box-sizing:border-box}
+h3 small{font-weight:400;color:var(--muted)}
 .prod{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--surface-2)}
 .prod.sel{border-color:var(--accent);background:var(--accent-soft)}
 .prod .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
@@ -1114,7 +1116,7 @@ function vHoje(){
   const meals=day?.refeicoes||[];
   const plano=planoRefeicoes(iso);
   const feito=id=>meals.some(m=>m.plano===id);
-  const sup=day?.supl||{};
+  const sp=suplHoje(iso);
   const pk=Math.min(100,T.kcal/M.kcal*100),pp=Math.min(100,T.p/M.prot*100);
   const extras=meals.map((m,i)=>[m,i]).filter(([m])=>!m.plano);
   const treinoAberto=S.open.treino??(!salvo&&util), alimAberto=S.open.alim??true;
@@ -1127,7 +1129,7 @@ function vHoje(){
       <div><div class="eyebrow">${DIAS_LONGO[w]} · ${fmtData(iso)}${ehHoje?"":" · outro dia"}</div>
         <div class="dayt">${util?P.nome:"Descanso"}</div>
         <span class="small muted">${util?P.foco:fal?`Repor em casa: ${PLAN[fal.sk].nome} (calistenia)`:"Opcional: treino de barra em casa"}</span></div>
-      <div class="row" style="gap:6px;flex-direction:column;align-items:flex-start"><span class="pill"><b>${st}</b> ${st===1?"treino seguido":"treinos seguidos"}</span>${ptsHoje}</div>
+      <div class="row" style="gap:6px;flex-direction:column;align-items:flex-start"><span class="pill"><b>${st}</b> ${st===1?"treino seguido":"treinos seguidos"}</span>${ptsHoje}${sp.t?`<span class="pill" aria-label="Suplementos: ${sp.n} de ${sp.t}"><b>${sp.n}</b>/${sp.t} suplementos</span>`:""}</div>
     </div>
     <div class="row">
       <label>Peso de hoje (kg)<input id="pesoDia" inputmode="decimal" style="width:110px" value="${esc(day?.peso??"")}" placeholder="${esc(pesoAtual())}"></label>
@@ -1152,7 +1154,7 @@ function vHoje(){
   </details>
 
   <details class="sec" id="secAlim" ${alimAberto?"open":""}>
-    <summary><h2>Alimentação <small>${r0(T.kcal)} de ${r0(M.kcal)} kcal</small></h2></summary>
+    <summary><h2>Alimentação <small>${r0(T.kcal)} de ${r0(M.kcal)} kcal${sp.t?` · suplementos ${sp.n}/${sp.t}`:""}</small></h2></summary>
     <div class="secbody">
       <div class="goals">
         <div class="goal"><h3>Calorias</h3><div class="num">${r0(T.kcal)} <small>/ ${r0(M.kcal)} kcal</small></div><div class="bar"><i style="width:${pk}%"></i></div></div>
@@ -1162,9 +1164,8 @@ function vHoje(){
         <h3>Refeições de hoje</h3>
         ${plano.map(r=>`<div class="pm ${feito(r.id)?"on":""}"><span class="h">${r.hora}</span><div class="d"><b>${r.nome}</b><span>${esc(r.desc)} · ${r.kcal} kcal · ${r.p} g prot</span></div><button data-plan="${r.id}" class="${feito(r.id)?"on":""}" aria-pressed="${feito(r.id)}">${feito(r.id)?"✓ Comi":"Marcar"}</button></div>`).join("")}
       </div>
-      <div class="checks"><span class="small muted">Suplementos:</span>
-        <label><input type="checkbox" id="sCr" ${sup.creatina?"checked":""}>Creatina</label>
-        <label><input type="checkbox" id="sWh" ${sup.whey?"checked":""}>Whey</label></div>
+      <div id="secSupl"><h3>Suplementos <small>${sp.n} de ${sp.t}</small></h3>${sp.t?suplLinhas(iso):`<p class="small muted">Nenhum suplemento na lista.</p>`}
+        <button class="linkb" id="editSupl">Editar meus suplementos</button></div>
       ${extras.length?`<div><h3>Fora do plano</h3>${extras.map(([m,i])=>`<div class="meal"><div class="m"><b>${esc(m.nome)}</b><span class="small muted">${r0(m.kcal)} kcal · P ${r1(m.p)} · C ${r1(m.c)} · G ${r1(m.g)}</span></div><button class="x" data-del="${i}" aria-label="Remover ${esc(m.nome)}">×</button></div>`).join("")}</div>`:""}
       <details class="more"><summary>Comeu algo diferente do plano?</summary>
         <div class="row"><label>Porções<input id="qtd" type="number" min="0.5" step="0.5" value="1" style="width:90px"></label><span class="small muted">Toque num alimento para somar. Ex.: 2 porções de arroz = 200 g.</span></div>
@@ -1212,6 +1213,7 @@ function vHoje(){
   dia.onchange=e=>{S.date=e.target.value||hojeISO();S.sessao=null;S.open={};render()};
   if(window.voltarHoje)voltarHoje.onclick=()=>{S.date=hojeISO();S.sessao=null;S.open={};render()};
   bindSuplDia(iso);
+  if(window.editSupl)editSupl.onclick=()=>irPara("supl");
   sess.onchange=e=>{S.sessao=e.target.value;S.open.treino=true;render()};
   app.querySelectorAll("[data-sess]").forEach(b=>b.onclick=()=>{S.sessao=b.dataset.sess;S.open.treino=true;render()});
   let pT;const pesoSet=e=>{const v=parseFloat(e.target.value.replace(",","."));const d=getDay(iso);if(v>0)d.peso=v;else delete d.peso;saveDay(iso)};
@@ -1644,12 +1646,19 @@ async function salvarFotoCardapio(f,semana){
 }
 
 // ---------- Suplementos ----------
-function cardSuplDia(iso){const d=S.days[iso]?.supl||{};
-  return `<section class="card"><div class="row between"><h3>Suplementos de hoje</h3><div class="checks">
-  <label><input type="checkbox" id="sCr" ${d.creatina?"checked":""}>Creatina</label>
-  <label><input type="checkbox" id="sWh" ${d.whey?"checked":""}>Whey</label></div></div></section>`}
-function bindSuplDia(iso){[["sCr","creatina"],["sWh","whey"]].forEach(([id,k])=>{const el=document.getElementById(id);if(!el)return;
-  el.onchange=()=>{const d=getDay(iso);d.supl={...(d.supl||{}),[k]:el.checked};saveDay(iso);toast(el.checked?"Marcado":"Desmarcado")}})}
+// Lista do próprio usuário: nome, dose e horário. Marcação do dia em day.supl[id] (true/false).
+// Os ids "creatina" e "whey" são os mesmos das caixinhas antigas, então o histórico continua valendo.
+// "retomar": ainda não voltou a tomar; some no primeiro "Tomei".
+const SUPL_PADRAO=[{id:"creatina",nome:"Creatina",dose:"5 g por dia",hora:"",retomar:true},{id:"whey",nome:"Whey",dose:"30 g (1 dose)",hora:"",retomar:true}];
+function minhaLista(){const l=S.supl?.lista;return (Array.isArray(l)?l.filter(x=>x&&x.id&&x.nome):SUPL_PADRAO).map(x=>({id:String(x.id),nome:String(x.nome),dose:String(x.dose||""),hora:String(x.hora||""),retomar:!!x.retomar}))}
+function suplHoje(iso){const d=S.days[iso]?.supl||{},l=minhaLista();return {l,d,n:l.filter(x=>d[x.id]).length,t:l.length}}
+function suplLinhas(iso){const {l,d}=suplHoje(iso);
+  return [...l].sort((a,b)=>(a.hora||"99")<(b.hora||"99")?-1:(a.hora||"99")>(b.hora||"99")?1:0).map(x=>{const on=!!d[x.id];
+    return `<div class="pm ${on?"on":""}"><span class="h">${esc(x.hora||"–")}</span><div class="d"><b>${esc(x.nome)}${x.retomar&&!on?` <span class="chip">A retomar</span>`:""}</b><span>${esc(x.dose||"Dose não anotada")}</span></div><button data-supl="${esc(x.id)}" class="${on?"on":""}" aria-pressed="${on}" aria-label="${esc(x.nome)}: ${on?"tomei":"marcar que tomei"}">${on?"✓ Tomei":"Tomei"}</button></div>`}).join("")}
+function bindSuplDia(iso,root=app){root.querySelectorAll("[data-supl]").forEach(b=>b.onclick=()=>{const k=b.dataset.supl,d=getDay(iso),on=!d.supl?.[k];
+  d.supl={...(d.supl||{}),[k]:on};saveDay(iso);
+  if(on){const l=minhaLista(),x=l.find(y=>y.id===k);if(x&&x.retomar){x.retomar=false;S.supl.lista=l;saveSupl()}}
+  toast(on?"Marcado":"Desmarcado");render()})}
 function seqCreatina(){let d=hojeISO(),n=0;const ok=x=>!!S.days[x]?.supl?.creatina;if(!ok(d))d=addDias(d,-1);for(let i=0;i<400&&ok(d);i++){n++;d=addDias(d,-1)}return n}
 function vSupl(root=app){
   const seq=seqCreatina();
@@ -1667,9 +1676,25 @@ function vSupl(root=app){
         </div>
         <div class="row"><button class="ghost" data-save="${x.id}">Salvar</button><button class="ghost" data-pick="${x.id}">${u.escolhido?"Desmarcar":"É o que eu uso"}</button></div>
       </div>`}).join("")}</div></section>`;
-  root.innerHTML=`${bloco("creatina")}${bloco("whey")}
+  const l=S.suplEdit||minhaLista();S.suplEdit=null;
+  const linha=(x,i)=>`<div class="mrow"><div class="nm"><label>Nome<input id="sn-${i}" value="${esc(x.nome)}" placeholder="Ex.: Creatina"></label><button class="x" data-srm="${i}" aria-label="Tirar ${esc(x.nome||"suplemento")} da lista">×</button></div>
+    <label>Dose<input id="sd-${i}" value="${esc(x.dose)}" placeholder="Ex.: 5 g"></label><label>Horário<input type="time" id="sh-${i}" value="${esc(x.hora)}"></label></div>`;
+  root.innerHTML=`<section class="card"><h2>Meus suplementos</h2>
+    <p class="note">Anote o que você toma. Eles aparecem na aba Hoje, em Alimentação, para marcar "Tomei".</p>
+    ${l.length?l.map(linha).join(""):`<p class="small muted">Lista vazia. Toque em "+ Adicionar".</p>`}
+    <div class="row"><button class="ghost" id="sAdd">+ Adicionar</button><button class="btn" id="sSalvar">Salvar lista</button></div></section>
+  ${minhaLista().length?`<section class="card"><h3>Hoje <small>${suplHoje(hojeISO()).n} de ${minhaLista().length}</small></h3>${suplLinhas(hojeISO())}</section>`:""}
+  <section class="card"><h2>Onde comprar</h2><p class="note">Comparação de marcas e preços.</p></section>
+  ${bloco("creatina")}${bloco("whey")}
   <section class="card"><h3>Sobre preços e cupons</h3>
   <p class="small">Cupons pesquisados em 01/10/2026 em sites de cupons (Cuponomia, DescontoStop), que os marcaram como testados nos últimos dias. Eles expiram sem aviso: se um falhar no carrinho, tente o segundo. Anote no campo "Cupom" o que funcionou. Confira também o selo de laudo aprovado antes de comprar.</p></section>`;
+  const ler=()=>l.map((x,i)=>({id:x.id,nome:(document.getElementById("sn-"+i)?.value||"").trim(),dose:(document.getElementById("sd-"+i)?.value||"").trim(),hora:document.getElementById("sh-"+i)?.value||"",retomar:x.retomar}));
+  sAdd.onclick=()=>{const n=ler();n.push({id:"s"+Date.now().toString(36),nome:"",dose:"",hora:""});S.suplEdit=n;render();document.getElementById("sn-"+(n.length-1))?.focus()};
+  sSalvar.onclick=()=>{S.supl.lista=ler().filter(x=>x.nome);saveSupl();toast("Lista salva");render()};
+  root.querySelectorAll("[data-srm]").forEach(b=>b.onclick=async()=>{const n=ler(),i=+b.dataset.srm,x=n[i];
+    if(x.nome&&!await confirmar2("Tirar da lista?",`"${x.nome}" sai da lista. Os dias já marcados continuam guardados.`))return;
+    n.splice(i,1);S.supl.lista=n.filter(y=>y.nome);saveSupl();S.suplEdit=n;render()});
+  bindSuplDia(hojeISO(),root);
   root.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{const id=b.dataset.save;
     S.supl[id]={...(S.supl[id]||{}),preco:document.getElementById("pr-"+id).value.trim(),cupom:document.getElementById("cp-"+id).value.trim()};saveSupl();toast("Salvo")});
   root.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const id=b.dataset.pick,x=SUPL.find(y=>y.id===id),on=!S.supl[id]?.escolhido;
