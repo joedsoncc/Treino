@@ -131,7 +131,11 @@ details.sec>summary h2 small{font-family:var(--body);font-size:13px;text-transfo
 .secbody{padding:0 16px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .doneb{font:inherit;font-size:13px;font-weight:700;border-radius:99px;padding:6px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);cursor:pointer;white-space:nowrap}
 .ex.feito .doneb{background:var(--ok);border-color:var(--ok);color:var(--surface)}
-.ex.feito>:not(.exhead):not(.exsum){display:none}
+.ex.feito>:not(.exhead):not(.exsum):not(.exsug){display:none}
+.exsug{display:none}.ex.feito .exsug{display:block}
+.sug{border-left:4px solid var(--muted);background:var(--surface-2);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:4px}
+.sug.subir{border-color:var(--ok)}.sug.baixar{border-color:var(--warn)}
+.rpt{font-size:11px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums;min-height:14px}
 .exsum{display:none;font-variant-numeric:tabular-nums}.ex.feito .exsum{display:block}
 .ex.feito .exhead b{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
 .feitos{font-weight:600;color:var(--muted)}
@@ -977,7 +981,7 @@ function startRest(sec){
   if(!WK.start)WK.start=Date.now();
   WK.restEnd=Date.now()+sec*1000;WK.restTotal=sec;WK.hidden=false;TM.beeped=false;wkSave();keepAwake();wkTick();notifPedir().then(notif);
 }
-function stopRest(){delete WK.restEnd;wkSave();wkTick();notif()}
+function stopRest(){if(WK.restEnd!=null)WK.restFim=Math.min(Date.now(),WK.restEnd);delete WK.restEnd;wkSave();wkTick();notif()}
 function wkTick(){
   const now=Date.now(),active=!!WK.start,show=active&&!WK.hidden;
   timer.hidden=!show;document.body.classList.toggle("timing",show);
@@ -987,6 +991,7 @@ function wkTick(){
   restBox.hidden=!resting;timer.classList.toggle("fim",resting&&left<=0);
   if(resting){tTime.textContent=fmtT(left);tLb.textContent=left>0?"Descanso":"Próxima série!";
     tBar.style.width=Math.max(0,Math.min(100,(1-left/WK.restTotal)*100))+"%";
+    if(left<=0&&WK.restFim!==WK.restEnd){WK.restFim=WK.restEnd;wkSave()}
     if(left<=0&&!TM.beeped){TM.beeped=true;beep();notif(true);sr.textContent="";setTimeout(()=>sr.textContent="Próxima série",50)}
     if(left<-20)stopRest();}
   else tBar.style.width="0%";
@@ -998,6 +1003,40 @@ tMais.onclick=()=>{if(WK.restEnd==null||WK.restEnd<Date.now()){startRest(15);ret
 tMenos.onclick=()=>{if(WK.restEnd!=null){WK.restEnd-=15000;wkSave();wkTick();notif()}};
 wkX.onclick=()=>{WK.hidden=true;wkSave();wkTick()};
 wkFim.onclick=()=>{if(window.salvarTreino&&S.tab==="hoje"&&S.date===hojeISO()){salvarTreino.click()}else{wkEnd();toast("Treino finalizado")}};
+
+// ---------- Ritmo: tempo de cada série e do exercício ----------
+// A série começa no último marco (série anotada, exercício concluído, início do treino) ou no fim do descanso, o que vier depois.
+function inicioSerie(){const now=Date.now();let m=WK.marco||WK.start||now;if(WK.restFim&&WK.restFim<=now)m=Math.max(m,WK.restFim);return m}
+function ritmoMarco(){WK.marco=Date.now();wkSave()}
+// ---------- Sugestão de carga e execução ----------
+// Onde aparece: "fim" = quando o exercício é concluído (decisão do Jhow em 11/12/2026).
+const SUGESTAO_ONDE="fim";
+function faixaReps(reps){const m=/^(\d+)(?:-(\d+))?$/.exec(String(reps).split("x")[1]||"");return m?{lo:+m[1],hi:+(m[2]||m[1])}:null}
+function sugestaoEx({nome,reps,kg,rs,tempos,corpo,iso}){
+  const tot=nSets(reps),f=faixaReps(reps),as=ASSIST.has(nome),seg=/^Prancha$/.test(nome),u=seg?" s":" reps";
+  const feitas=rs.filter(n=>n>0);if(!feitas.length)return null;
+  const kn=parseFloat(String(kg??"").replace(",",".")),temKg=kn>0;
+  let c;
+  if(feitas.length<tot)c={t:"manter",x:`Faltou ${tot-feitas.length===1?"1 série":(tot-feitas.length)+" séries"}. Faça todas antes de subir a carga.`};
+  else if(!f){const l=ultimaVez(nome,iso),lt=l?l.ex.sets.reduce((a,s)=>a+(+s.reps||0),0):0,t=feitas.reduce((a,b)=>a+b,0);
+    c=lt&&t>lt?{t:"subir",x:`Total de ${t} reps. A última vez foram ${lt}. Mandou bem!`}:{t:"manter",x:`Total de ${t} reps.${lt?` A última vez foram ${lt}.`:""} Tente fazer mais na próxima.`}}
+  else if(feitas.every(n=>n>=f.hi))c={t:"subir",x:seg?`Segurou ${f.hi} s em todas. Na próxima, faça ${f.hi+15} s.`
+      :as?(temKg?(kn>5?`Fez ${f.hi} reps em todas. Na próxima, baixe a ajuda para ${kgTxt(kn-5)} kg.`:`Fez ${f.hi} reps em todas. Tente sem ajuda.`):`Fez ${f.hi} reps em todas. Anote a ajuda para ver a sugestão de peso.`)
+      :corpo&&!temKg?`Fez ${f.hi} reps em todas. Na próxima, coloque 2,5 kg de carga extra.`
+      :temKg?`Fez ${f.hi} reps em todas. Na próxima, suba para ${kgTxt(kn+2.5)} kg.`:`Fez ${f.hi} reps em todas. Suba a carga na próxima.`};
+  else if(feitas[0]<f.lo)c={t:"baixar",x:as?`A 1ª série ficou abaixo de ${f.lo}${u}. Na próxima, aumente a ajuda para ${kgTxt((temKg?kn:0)+5)} kg.`
+      :temKg&&!corpo&&kn>2.5?`A 1ª série ficou abaixo de ${f.lo}${u}. Na próxima, baixe para ${kgTxt(kn-2.5)} kg.`:`A 1ª série ficou abaixo de ${f.lo}${u}. Vá com calma na próxima.`};
+  else c={t:"manter",x:`Mantenha ${temKg?(as?"a ajuda em ":"")+kgTxt(kn)+" kg":"a carga"} e tente +1 rep por série.`};
+  const exec=[];
+  if(feitas.length>1&&(feitas[0]-feitas.at(-1))/feitas[0]>=0.3)exec.push(`As reps caíram muito (${feitas[0]} → ${feitas.at(-1)}). Descanse o tempo todo entre as séries.`);
+  // segundos por repetição (o tempo da série inclui anotar, então é uma conta generosa)
+  const pr=(tempos||[]).map((t,k)=>t>0&&rs[k]>0?t/rs[k]:0).filter(Boolean).sort((a,b)=>a-b);
+  if(!seg&&pr.length&&pr[Math.floor(pr.length/2)]<2)exec.push("Séries muito rápidas (menos de 2 s por rep). Desça em 2 a 3 s e controle a volta.");
+  const h=HOW[nome],dica=exec.length&&h?h[h.length>1?1:0]:"";
+  return {c,exec,dica};
+}
+function sugHtml(s,dur,durLast){if(!s)return "";const tt={subir:"⬆️ Subir",manter:"➡️ Manter",baixar:"⬇️ Baixar"}[s.c.t];
+  return `<div class="sug ${s.c.t}"><div><b>${tt}:</b> ${esc(s.c.x)}</div>${s.exec.map(x=>`<div>⚠️ ${esc(x)}</div>`).join("")}${s.dica?`<div class="muted">Dica: ${esc(s.dica)}</div>`:""}${dur&&durLast?`<div class="muted">⏱ Ritmo: ${fmtLong(dur)} hoje · ${fmtLong(durLast)} na última vez</div>`:""}</div>`}
 
 // Notificação fixa do treino (só na versão instalável: o claude.ai bloqueia notificações)
 let SWR=null;
@@ -1062,9 +1101,9 @@ function vHoje(){
     const sets=Array.from({length:nSets(reps)},(_,k)=>{
       const v=salvo?.ex?.find(e=>e.nome===nome)?.sets?.[k]||{};
       const lv=last?.ex.sets[k]||{};
-      return `<label class="rp"><span>${k+1}ª série</span><input id="rp-${i}-${k}" inputmode="numeric" enterkeyhint="next" placeholder="${esc(lv.reps??"–")}" value="${esc(dr[`rp-${i}-${k}`]??v.reps??"")}" aria-label="${esc(nome)} série ${k+1} repetições"></label>`}).join("");
+      return `<label class="rp"><span>${k+1}ª série</span><input id="rp-${i}-${k}" inputmode="numeric" enterkeyhint="next" placeholder="${esc(lv.reps??"–")}" value="${esc(dr[`rp-${i}-${k}`]??v.reps??"")}" aria-label="${esc(nome)} série ${k+1} repetições"><small class="rpt" id="rpt-${i}-${k}"></small></label>`}).join("");
     const lastTxt=last?esc(`Última (${fmtData(last.d)}): ${ASSIST.has(nome)?"ajuda ":""}${kgLast??"-"} kg × ${last.ex.sets.filter(s=>s.reps).map(s=>s.reps).join(", ")||"-"} reps`):"";
-    return `<div class="ex${feito?" feito":""}" id="ex-${i}"><div class="exhead"><b>${esc(nome)}</b><span class="row" style="gap:6px"><span class="chip">${reps.replace("x","×")}</span><button class="restb" data-rest="${descansoPadrao(reps)}" data-nome="${esc(nome)}">Descanso ${fmtT(descansoPadrao(reps))}</button><button class="doneb" data-done="${i}" aria-pressed="${feito}">${feito?"✓ Feito":"Concluir"}</button></span></div><div class="exsum small muted" id="exsum-${i}"></div>${lastTxt?`<div class="small muted">${lastTxt}</div>`:""}${ASSIST.has(nome)?`<div class="small muted">Menos ajuda = mais força. Baixou o peso? Ganha pontos.</div>`:""}${howHtml(nome)}<div class="exrow">${corpo&&kgVal===""?`<div class="kgf bw"><span class="bwt">Peso do corpo</span><button class="linkb" data-addkg="${i}">${P.casa||sk==="casa"?"+ mochila":"+ carga extra"}</button><span hidden><input id="kg-${i}" inputmode="decimal" value="" placeholder="0" aria-label="${esc(nome)} peso extra na mochila em kg"><em>kg</em></span></div>`:`<label class="kgf">${ASSIST.has(nome)?"Ajuda":corpo||nome==="Rosca com mochila"?"Mochila":"Carga"}<span><input id="kg-${i}" inputmode="decimal" value="${esc(kgVal)}" placeholder="–" aria-label="${esc(nome)} ${ASSIST.has(nome)?"peso da assistência":"carga"} em kg"><em>kg</em></span></label>`}<div class="reps">${sets}</div></div></div>`;
+    return `<div class="ex${feito?" feito":""}" id="ex-${i}"><div class="exhead"><b>${esc(nome)}</b><span class="row" style="gap:6px"><span class="chip">${reps.replace("x","×")}</span><button class="restb" data-rest="${descansoPadrao(reps)}" data-nome="${esc(nome)}">Descanso ${fmtT(descansoPadrao(reps))}</button><button class="doneb" data-done="${i}" aria-pressed="${feito}">${feito?"✓ Feito":"Concluir"}</button></span></div><div class="exsum small muted" id="exsum-${i}"></div><div class="exsug" id="exsug-${i}"></div>${lastTxt?`<div class="small muted">${lastTxt}</div>`:""}${ASSIST.has(nome)?`<div class="small muted">Menos ajuda = mais força. Baixou o peso? Ganha pontos.</div>`:""}${howHtml(nome)}<div class="exrow">${corpo&&kgVal===""?`<div class="kgf bw"><span class="bwt">Peso do corpo</span><button class="linkb" data-addkg="${i}">${P.casa||sk==="casa"?"+ mochila":"+ carga extra"}</button><span hidden><input id="kg-${i}" inputmode="decimal" value="" placeholder="0" aria-label="${esc(nome)} peso extra na mochila em kg"><em>kg</em></span></div>`:`<label class="kgf">${ASSIST.has(nome)?"Ajuda":corpo||nome==="Rosca com mochila"?"Mochila":"Carga"}<span><input id="kg-${i}" inputmode="decimal" value="${esc(kgVal)}" placeholder="–" aria-label="${esc(nome)} ${ASSIST.has(nome)?"peso da assistência":"carga"} em kg"><em>kg</em></span></label>`}<div class="reps">${sets}</div></div></div>`;
   }).join("");
 
   const M=metas(profileVivo()),T=totaisDia(iso);
@@ -1096,7 +1135,7 @@ function vHoje(){
   <details class="sec" id="secTreino" ${treinoAberto?"open":""}>
     <summary><h2>Treino <small>${P.nome} · ${P.ex.length} exercícios</small></h2>${salvo?`<span class="done-tag">✓ Salvo</span>`:""}</summary>
     <div class="secbody">
-      <div class="row between"><p class="note" style="margin:0;flex:1;min-width:200px">Anote as repetições de cada série e toque em "Próximo" no teclado: o descanso começa sozinho. Bateu o topo da faixa em todas? Suba 2,5 kg.</p>
+      <div class="row between"><p class="note" style="margin:0;flex:1;min-width:200px">Anote as repetições de cada série e toque em "Próximo" no teclado: o descanso começa sozinho. O app mede o tempo de cada série e, ao concluir o exercício, diz se é hora de subir a carga.</p>
         <label>Trocar treino<select id="sess">${Object.keys(PLAN).map(k=>`<option value="${k}" ${k===sk?"selected":""}>${rotuloSessao(k)} · ${PLAN[k].nome}</option>`).join("")}</select></label></div>
       ${casaHint}
       ${salvo?"":`<div class="row"><button class="btn" id="iniciarTreino">${WK.start?"Treino em andamento":"Iniciar treino"}</button></div>`}
@@ -1139,13 +1178,29 @@ function vHoje(){
   bindAvisoResumo();bindAvisoFisico();bindSugestao();
   verPts.onclick=()=>{S.calMes=null;S.calDia=null;S.tab="progresso";document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x.dataset.tab==="progresso"));render();document.getElementById("cardCal")?.scrollIntoView({block:"start"})};
   // Preencheu a série e apertou "Próximo" no teclado: começa o descanso e vai para a próxima série
+  // Ritmo: guarda o tempo de cada série (em segundos) e o início/fim do exercício no rascunho
+  const D=()=>S.draft[dk]||(S.draft[dk]={...dr}),cur=()=>S.draft[dk]||dr;
+  const svEx=i=>salvo?.ex?.find(e=>e.nome===P.ex[i][0]);
+  const tempoSerie=(i,k)=>{const v=parseInt(cur()[`st-${i}-${k}`]);return v>0?v:svEx(i)?.tempos?.[k]||null};
+  const durEx=i=>{const a=+cur()[`ini-${i}`],b=+cur()[`fim-${i}`];return a&&b&&b>a?Math.round((b-a)/1000):svEx(i)?.dur||null};
+  const mostraTempos=i=>{for(let k=0;k<nSets(P.ex[i][1]);k++){const el=document.getElementById(`rpt-${i}-${k}`),t=tempoSerie(i,k);if(el)el.textContent=t?"⏱ "+fmtT(t):""}};
+  const marcaSerie=t=>{const m=/^rp-(\d+)-(\d+)$/.exec(t.id);if(!m||!ehHoje||!WK.start||!t.value.trim())return;
+    const d=D(),k=`st-${m[1]}-${m[2]}`;if(d[k])return;
+    const now=Date.now(),ini=inicioSerie(),s=Math.round((now-ini)/1000),ok=s>=5&&s<=900; // menos de 5 s ou mais de 15 min: não dá para medir
+    d[k]=ok?String(s):"-";if(!d[`ini-${m[1]}`])d[`ini-${m[1]}`]=String(ok?ini:now);d[`fim-${m[1]}`]=String(now);
+    ritmoMarco();salvarRascunho(iso,sk,dk);mostraTempos(+m[1])};
+  const sugEx=i=>{const [nome,reps]=P.ex[i],last=ultimaVez(nome,iso);
+    const rs=Array.from({length:nSets(reps)},(_,k)=>parseInt(document.getElementById(`rp-${i}-${k}`)?.value)||0);
+    const s=sugestaoEx({nome,reps,kg:document.getElementById(`kg-${i}`)?.value,rs,tempos:rs.map((_,k)=>tempoSerie(i,k)),corpo:!!document.querySelector(`#ex-${i} .bw`),iso});
+    return sugHtml(s,durEx(i),last?.ex?.dur)};
+  P.ex.forEach((_,i)=>mostraTempos(i));
   let ultDesc="";
   const descSerie=t=>{const m=/^rp-(\d+)-(\d+)$/.exec(t.id);if(!m||!ehHoje||!t.value.trim())return;
     const chave=t.id+"="+t.value.trim();if(chave===ultDesc)return;ultDesc=chave;
     const b=document.querySelector(`#ex-${m[1]} .restb`);startRest(b?+b.dataset.rest:descansoPadrao(P.ex[+m[1]][1]))};
-  secTreino.onkeydown=e=>{const t=e.target;if(e.key!=="Enter"||!/^rp-/.test(t.id))return;e.preventDefault();descSerie(t);
+  secTreino.onkeydown=e=>{const t=e.target;if(e.key!=="Enter"||!/^rp-/.test(t.id))return;e.preventDefault();marcaSerie(t);descSerie(t);
     const nx=document.getElementById(t.id.replace(/-(\d+)$/,(_,k)=>"-"+(+k+1)));if(nx)nx.focus();else t.blur()};
-  secTreino.onchange=e=>{const t=e.target;if(/^rp-/.test(t.id)&&!(WK.restEnd>Date.now()))descSerie(t)};
+  secTreino.onchange=e=>{const t=e.target;if(!/^rp-/.test(t.id))return;marcaSerie(t);if(!(WK.restEnd>Date.now()))descSerie(t)};
   secTreino.ontoggle=()=>{S.open.treino=secTreino.open};secAlim.ontoggle=()=>{S.open.alim=secAlim.open};
   secTreino.oninput=e=>{const t=e.target;if(/^(kg-|rp-|obs)/.test(t.id)){(S.draft[dk]||(S.draft[dk]={...dr}))[t.id]=t.value;salvarRascunho(iso,sk,dk);if(!WK.start&&ehHoje&&!salvo)wkStart();
     const m=t.id.match(/^(?:kg|rp)-(\d+)/);if(m)exAtual=+m[1];clearTimeout(RS.nt);RS.nt=setTimeout(notif,800)}};
@@ -1162,6 +1217,8 @@ function vHoje(){
       const kg=parseFloat((document.getElementById(`kg-${i}`).value||"").replace(",","."));
       const rp=parseInt(document.getElementById(`rp-${i}-${k}`).value);
       return {kg:isNaN(kg)?null:kg,reps:isNaN(rp)?null:rp}}),feito:document.getElementById(`ex-${i}`).classList.contains("feito")}));
+    // ritmo: segundos de cada série e do exercício inteiro
+    ex.forEach((e,i)=>{const tp=e.sets.map((s,k)=>s.reps!=null?tempoSerie(i,k):null);if(tp.some(Boolean))e.tempos=tp;const du=durEx(i);if(du)e.dur=du});
     const vazio=ex.every(e=>!e.feito&&e.sets.every(s=>s.reps==null))&&!obs.value.trim();
     if(vazio&&!salvo){if(WK.start){wkEnd();toast("Treino finalizado sem anotações")}else toast("Anote pelo menos uma série antes de salvar");return}
     ex.forEach(e=>e.sets.forEach(s=>{if(s.reps==null)s.kg=null})); // série sem repetições não vira referência de carga
@@ -1175,14 +1232,17 @@ function vHoje(){
     const rs=[...document.querySelectorAll(`[id^="rp-${i}-"]`)].map(x=>x.value.trim()).filter(Boolean);
     const seg=/^Prancha$/.test(P.ex[i][0]);return (kg?(bw?"Peso do corpo + "+kg+" kg":kg+" kg"):bw?"Peso do corpo":"Sem carga")+(rs.length?" × "+rs.join(", ")+(seg?" s":" reps"):" · sem repetições anotadas")};
   const contaFeitos=()=>{const n=app.querySelectorAll(".ex.feito").length;feitos.textContent=n?`${n} de ${P.ex.length} exercícios feitos${n===P.ex.length?" 💪":""}`:""};
-  P.ex.forEach((_,i)=>{if(document.getElementById(`ex-${i}`).classList.contains("feito"))document.getElementById(`exsum-${i}`).textContent=resumoEx(i)});
+  const resumoT=i=>{const du=durEx(i);return resumoEx(i)+(du?" · ⏱ "+fmtLong(du):"")};
+  P.ex.forEach((_,i)=>{if(document.getElementById(`ex-${i}`).classList.contains("feito")){document.getElementById(`exsum-${i}`).textContent=resumoT(i);if(SUGESTAO_ONDE==="fim")document.getElementById(`exsug-${i}`).innerHTML=sugEx(i)}});
   contaFeitos();
   app.querySelectorAll("[data-addkg]").forEach(b=>b.onclick=()=>{const sp=b.nextElementSibling;sp.hidden=false;b.hidden=true;b.previousElementSibling.textContent="Peso do corpo + extra";sp.querySelector("input").focus()});
   app.querySelectorAll("[data-done]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.done,el=document.getElementById(`ex-${i}`),on=!el.classList.contains("feito");
     el.classList.toggle("feito",on);b.setAttribute("aria-pressed",on);b.textContent=on?"✓ Feito":"Concluir";
-    document.getElementById(`exsum-${i}`).textContent=on?resumoEx(i):"";
-    (S.draft[dk]||(S.draft[dk]={...dr}))[`done-${i}`]=on?"1":"0";salvarRascunho(iso,sk,dk);contaFeitos();notif();
+    const d=D();d[`done-${i}`]=on?"1":"0";
+    if(on&&ehHoje&&WK.start){d[`fim-${i}`]=String(Date.now());ritmoMarco()}
+    document.getElementById(`exsum-${i}`).textContent=on?resumoT(i):"";
+    document.getElementById(`exsug-${i}`).innerHTML=on&&SUGESTAO_ONDE==="fim"?sugEx(i):"";salvarRascunho(iso,sk,dk);contaFeitos();notif();
     if(on){if(!WK.start&&ehHoje)wkStart();const nx=document.getElementById(`ex-${i+1}`);if(nx&&!nx.classList.contains("feito"))nx.scrollIntoView({behavior:"smooth",block:"start"})}
   });
   app.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{
@@ -1637,7 +1697,7 @@ function vProgresso(){
   if(!S.exSel||!nomes.includes(S.exSel))S.exSel=nomes[0]||null;
   const prog=S.exSel?ds.map(d=>{const e=S.days[d].treino?.ex?.find(x=>x.nome===S.exSel);if(!e)return null;
     const best=e.sets.filter(s=>s.kg&&s.reps).reduce((a,s)=>{const rm=s.kg*(1+s.reps/30);return rm>a.rm?{...s,rm}:a},{rm:0});
-    return best.rm?[d,best]:null}).filter(Boolean):[];
+    return best.rm?[d,best,e.dur]:null}).filter(Boolean):[];
   const recent=ds.slice().reverse().slice(0,30);
   regCache={};const calHtml=cardCalendario()+cardResumoMes(S.calMes&&S.calMes<=hojeISO().slice(0,7)?S.calMes:hojeISO().slice(0,7));regCache=null;
   app.innerHTML=`${cardStreak()}${calHtml}
@@ -1646,7 +1706,7 @@ function vProgresso(){
   </section>
   <section class="card"><div class="row between"><h2>Evolução de carga</h2>${nomes.length?`<select id="exSel" aria-label="Exercício">${nomes.map(n=>`<option ${n===S.exSel?"selected":""}>${esc(n)}</option>`).join("")}</select>`:""}</div>
     ${prog.length>=2?chart(prog.map(([d,b])=>[d,r1(b.rm)]),"kg (1RM est.)"):""}
-    ${prog.length?`<div class="tablewrap"><table><tr><th>Data</th><th class="r">Melhor série</th><th class="r">1RM estimado</th></tr>${prog.slice().reverse().map(([d,b])=>`<tr><td>${fmtData(d)}</td><td class="r">${esc(b.kg)} kg × ${esc(b.reps)}</td><td class="r">${r1(b.rm)} kg</td></tr>`).join("")}</table></div>`:`<p class="empty">Salve treinos com carga em "Hoje" para acompanhar a evolução de cada exercício.</p>`}
+    ${prog.length?`<div class="tablewrap"><table><tr><th>Data</th><th class="r">Melhor série</th><th class="r">1RM estimado</th><th class="r">Tempo</th></tr>${prog.slice().reverse().map(([d,b,du])=>`<tr><td>${fmtData(d)}</td><td class="r">${esc(b.kg)} kg × ${esc(b.reps)}</td><td class="r">${r1(b.rm)} kg</td><td class="r">${du>0?fmtLong(du):"-"}</td></tr>`).join("")}</table></div>`:`<p class="empty">Salve treinos com carga em "Hoje" para acompanhar a evolução de cada exercício.</p>`}
   </section>
   <section class="card"><h2>Histórico</h2>
     ${recent.length?`<div class="tablewrap"><table><tr><th>Data</th><th>Treino</th><th class="r">Volume</th><th class="r">kcal</th><th class="r">Prot</th><th class="r">Peso</th></tr>
